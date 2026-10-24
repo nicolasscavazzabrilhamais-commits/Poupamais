@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoupaMais - Controle Financeiro Pessoal</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js para gráficos profissionais -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Container da Aplicação -->
+  <div class="app-layout">
+    
+    <!-- Barra Superior / Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>PoupaMais</h1>
+          <span>Controle Financeiro Pessoal</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Seletor de Mês/Ano Global -->
+        <div class="month-selector-wrapper">
+          <label for="filtroMesGlobal" class="sr-only">Filtrar por Mês</label>
+          <select id="filtroMesGlobal" class="select-month" onchange="mudarPeriodoGlobal(this.value)">
+            <!-- Preenchido dinamicamente pelo JS -->
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="abrirModalTransacao('despesa')">
+          <span class="icon">+</span> Nova Despesa
+        </button>
+        <button class="btn btn-success" onclick="abrirModalTransacao('receita')">
+          <span class="icon">+</span> Nova Receita
+        </button>
+      </div>
+    </header>
+
+    <!-- Navegação em Abas (Menu Principal) -->
+    <nav class="nav-menu">
+      <button class="nav-item active" onclick="navegarPara('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="navegarPara('historico')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Histórico & Extrato
+      </button>
+      <button class="nav-item" onclick="navegarPara('metas')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+        Metas Financeiras
+      </button>
+      <button class="nav-item" onclick="navegarPara('relatorios')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        Relatórios & Orçamento
+      </button>
+      <button class="nav-item" onclick="navegarPara('dicas')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>
+        Dicas Inteligentes
+      </button>
+    </nav>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+      <!-- ========================================================
+           SEÇÃO 1: DASHBOARD FINANCEIRO
+           ======================================================== -->
+      <section id="view-dashboard" class="view-section active">
+        
+        <!-- Alerta de Limite de Orçamento Mensal -->
+        <div id="bannerAlertaOrcamento" class="budget-alert-card" style="display: none;">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-content">
+            <h4 id="alertaTitulo">Atenção ao teto de gastos</h4>
+            <p id="alertaDescricao">Você consumiu 85% do seu limite mensal estipulado.</p>
+            <div class="progress-bar-container">
+              <div id="alertaBarraProgresso" class="progress-bar danger" style="width: 85%;"></div>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline-dark" onclick="navegarPara('relatorios')">Ajustar Teto</button>
+        </div>
+
+        <!-- 4 Cartões de Métricas Principais -->
+        <div class="metrics-grid">
+          <!-- Saldo Atual Geral -->
+          <div class="metric-card card-balance">
+            <div class="metric-header">
+              <span class="metric-title">Saldo Geral</span>
+              <div class="metric-badge">Conta</div>
+            </div>
+            <div class="metric-value" id="cardSaldoAtual">R$ 0,00</div>
+            <p class="metric-footer" id="cardSaldoStatus">Patrimônio líquido acumulado</p>
+          </div>
+
+          <!-- Total de Receitas do Mês -->
+          <div class="metric-card card-income">
+            <div class="metric-header">
+              <span class="metric-title">Receitas do Mês</span>
+              <span class="trend-icon text-success">↑</span>
+            </div>
+            <div class="metric-value text-success" id="cardTotalReceitas">R$ 0,00</div>
+            <p class="metric-footer" id="cardReceitasSubtexto">Entradas confirmadas</p>
+          </div>
+
+          <!-- Total de Despesas do Mês -->
+          <div class="metric-card card-expense">
+            <div class="metric-header">
+              <span class="metric-title">Despesas do Mês</span>
+              <span class="trend-icon text-danger">↓</span>
+            </div>
+            <div class="metric-value text-danger" id="cardTotalDespesas">R$ 0,00</div>
+            <p class="metric-footer" id="cardDespesasSubtexto">Saídas registradas</p>
+          </div>
+
+          <!-- Economia / O que Sobrou -->
+          <div class="metric-card card-savings">
+            <div class="metric-header">
+              <span class="metric-title">Economia do Mês</span>
+              <div class="metric-badge badge-green">Sobra</div>
+            </div>
+            <div class="metric-value" id="cardDinheiroSobrou">R$ 0,00</div>
+            <p class="metric-footer" id="cardSobraPercentual">0% das receitas poupadas</p>
+          </div>
+        </div>
+
+        <!-- Linha dos Gráficos do Dashboard -->
+        <div class="charts-grid">
+          <!-- Gráfico de Despesas por Categoria -->
+          <div class="card chart-box">
+            <div class="card-header">
+              <h3>Onde você mais gasta (Categorias)</h3>
+              <span class="card-subtitle">Distribuição das despesas do mês</span>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="chartCategorias"></canvas>
+            </div>
+            <div id="chartCategoriasLegendaVazia" class="chart-empty" style="display: none;">
+              Nenhuma despesa registrada neste período.
+            </div>
+          </div>
+
+          <!-- Gráfico Comparativo: Receitas vs Despesas -->
+          <div class="card chart-box">
+            <div class="card-header">
+              <h3>Balanço Mensal (Últimos 6 meses)</h3>
+              <span class="card-subtitle">Comparativo de entradas e saídas</span>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="chartComparativoMensal"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção Inferior: Últimos Lançamentos Rápidos + Metas Rápidas -->
+        <div class="dashboard-split-grid">
+          <!-- Últimas Transações -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Últimas Movimentações</h3>
+              <button class="btn-text" onclick="navegarPara('historico')">Ver todas →</button>
+            </div>
+            <div id="dashListaRecentes" class="recent-list">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+
+          <!-- Resumo de Metas em Andamento -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Suas Metas Ativas</h3>
+              <button class="btn-text" onclick="navegarPara('metas')">Gerenciar →</button>
+            </div>
+            <div id="dashListaMetas" class="goals-mini-list">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 2: HISTÓRICO & EXTRATO COM BUSCA E FILTROS
+           ======================================================== -->
+      <section id="view-historico" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Histórico Financeiro Completo</h2>
+              <span class="card-subtitle">Consulte, pesquise e filtre todas as suas movimentações</span>
+            </div>
+            <div class="header-btns">
+              <button class="btn btn-danger btn-sm" onclick="solicitarLimpezaTotal()" title="Apagar todas as entradas e saídas">
+                🗑️ Zerar Tudo
+              </button>
+              <button class="btn btn-outline-dark" onclick="abrirModalTransacao('despesa')">+ Despesa</button>
+              <button class="btn btn-success" onclick="abrirModalTransacao('receita')">+ Receita</button>
+            </div>
+          </div>
+
+          <!-- Filtros de Pesquisa -->
+          <div class="filter-bar">
+            <div class="filter-field search-input-box">
+              <label for="filtroBuscaTexto">Pesquisar por descrição</label>
+              <input type="text" id="filtroBuscaTexto" placeholder="Ex: Supermercado, Salário, Uber..." oninput="filtrarTransacoes()">
+            </div>
+
+            <div class="filter-field">
+              <label for="filtroCategoria">Categoria</label>
+              <select id="filtroCategoria" onchange="filtrarTransacoes()">
+                <option value="todas">Todas as categorias</option>
+                <option value="Alimentação">Alimentação</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Estudos">Estudos</option>
+                <option value="Salário">Salário</option>
+                <option value="Investimentos">Investimentos</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filtroTipo">Tipo</label>
+              <select id="filtroTipo" onchange="filtrarTransacoes()">
+                <option value="todos">Receitas e Despesas</option>
+                <option value="receita">Somente Receitas</option>
+                <option value="despesa">Somente Despesas</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filtroPeriodo">Período</label>
+              <select id="filtroPeriodo" onchange="filtrarTransacoes()">
+                <option value="mes_atual">Mês Selecionado</option>
+                <option value="ultimos_3_meses">Últimos 3 Meses</option>
+                <option value="ano_atual">Ano Atual</option>
+                <option value="todos">Todo o Histórico</option>
+              </select>
+            </div>
+
+            <div class="filter-field filter-actions-field">
+              <button class="btn btn-outline-dark btn-block" onclick="limparFiltrosHistorico()">
+                Limpar Filtros
+              </button>
+            </div>
+          </div>
+
+          <!-- Resumo das Transações Filtradas -->
+          <div class="filter-summary">
+            <span id="txtTotalFiltrados">0 movimentações encontradas</span>
+            <div class="filter-subtotals">
+              <span class="sub-income" id="subtotalReceitas">Receitas: R$ 0,00</span>
+              <span class="sub-expense" id="subtotalDespesas">Despesas: R$ 0,00</span>
+            </div>
+          </div>
+
+          <!-- Tabela de Movimentações -->
+          <div class="table-responsive">
+            <table class="transaction-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Tipo</th>
+                  <th class="text-right">Valor</th>
+                  <th class="text-center">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="corpoTabelaTransacoes">
+                <!-- Preenchido pelo script.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Estado Vazio -->
+          <div id="extratoVazio" class="empty-state" style="display: none;">
+            <p>Nenhuma movimentação encontrada para os filtros selecionados.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 3: METAS FINANCEIRAS
+           ======================================================== -->
+      <section id="view-metas" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Suas Metas e Sonhos Financeiros</h2>
+              <span class="card-subtitle">Planeje conquistas como comprar um celular, viajar ou sua reserva de emergência</span>
+            </div>
+            <button class="btn btn-primary" onclick="abrirModalMeta()">
+              <span class="icon">+</span> Criar Nova Meta
+            </button>
+          </div>
+
+          <!-- Grid de Metas -->
+          <div class="goals-grid" id="containerMetas">
+            <!-- Renderizado dinamicamente pelo script.js -->
+          </div>
+
+          <!-- Estado Vazio de Metas -->
+          <div id="metasVazia" class="empty-state" style="display: none;">
+            <div class="empty-icon">🎯</div>
+            <h3>Você ainda não possui metas cadastradas</h3>
+            <p>Comece definindo um objetivo para economizar dinheiro com foco e disciplina.</p>
+            <button class="btn btn-primary" onclick="abrirModalMeta()">Criar Primeira Meta</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 4: RELATÓRIOS, LIMITE DE GASTOS E ORÇAMENTO
+           ======================================================== -->
+      <section id="view-relatorios" class="view-section">
+        
+        <!-- Cartão de Configuração de Limite de Gastos (Orçamento) -->
+        <div class="card budget-settings-card">
+          <div class="card-header">
+            <div>
+              <h2>Limite de Gastos Mensal (Teto de Orçamento)</h2>
+              <span class="card-subtitle">Receba avisos visuais automáticos caso suas despesas ultrapassem sua meta de gastos</span>
+            </div>
+            <button class="btn btn-outline-dark" onclick="abrirModalLimite()">
+              ⚙️ Ajustar Limite Mensal
+            </button>
+          </div>
+
+          <div class="budget-status-row">
+            <div class="budget-stat">
+              <span class="stat-label">Teto Estipulado:</span>
+              <strong id="repLimiteDefinido" class="stat-num">R$ 0,00</strong>
+            </div>
+            <div class="budget-stat">
+              <span class="stat-label">Total Gasto no Mês:</span>
+              <strong id="repTotalGasto" class="stat-num text-danger">R$ 0,00</strong>
+            </div>
+            <div class="budget-stat">
+              <span class="stat-label">Margem Disponível:</span>
+              <strong id="repMargemRestante" class="stat-num">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="progress-bar-container large">
+            <div id="repBarraProgressoLimite" class="progress-bar" style="width: 0%;"></div>
+          </div>
+          <p id="repMensagemLimite" class="budget-status-text">Defina um limite para acompanhar seu consumo.</p>
+        </div>
+
+        <!-- Ranking Detalhado de Gastos por Categoria -->
+        <div class="report-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Top Categorias com Maiores Gastos</h3>
+              <span class="card-subtitle">Descubra onde seu dinheiro está indo com maior intensidade</span>
+            </div>
+            <div id="listaRankingCategorias" class="category-ranking-list">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Distribuição Percentual</h3>
+              <span class="card-subtitle">Participação de cada categoria nas despesas totais</span>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="chartRelatorioPizza"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 5: DICAS INTELIGENTES PARA ECONOMIZAR
+           ======================================================== -->
+      <section id="view-dicas" class="view-section">
+        <!-- Diagnóstico Financeiro Personalizado -->
+        <div class="card card-diagnosis">
+          <div class="card-header">
+            <div>
+              <h2>Diagnóstico Inteligente do Seu Dinheiro</h2>
+              <span class="card-subtitle">Análise automática em tempo real com base nos seus gastos reais</span>
+            </div>
+            <div id="badgeSaudeFinanceira" class="health-badge badge-green">Saúde Excelente</div>
+          </div>
+
+          <div class="diagnosis-content" id="conteudoDiagnostico">
+            <!-- Gerado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- Sugestões Práticas de Economia -->
+        <div class="tips-grid" id="gridDicasPraticas">
+          <!-- Renderizado dinamicamente -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="app-footer">
+      <p>PoupaMais • Controle Financeiro Pessoal • Seus dados estão salvos com segurança no seu navegador.</p>
+    </footer>
+
+  </div>
+
+  <!-- ============================================================
+       MODAIS
+       ============================================================ -->
+  <!-- MODAL TRANSAÇÃO -->
+  <div id="modalTransacao" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTransacaoTitulo">Nova Movimentação</h3>
+        <button class="modal-close" onclick="fecharModalTransacao()">&times;</button>
+      </div>
+
+      <form id="formTransacao" onsubmit="salvarTransacao(event)">
+        <input type="hidden" id="transacaoId">
+
+        <div class="type-toggle-group">
+          <label class="type-option">
+            <input type="radio" name="transacaoTipo" id="tipoDespesa" value="despesa" checked onchange="atualizarCategoriasPorTipo()">
+            <span class="type-button despesa-btn">↓ Despesa</span>
+          </label>
+          <label class="type-option">
+            <input type="radio" name="transacaoTipo" id="tipoReceita" value="receita" onchange="atualizarCategoriasPorTipo()">
+            <span class="type-button receita-btn">↑ Receita</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="transacaoDescricao">Descrição <span class="required">*</span></label>
+          <input type="text" id="transacaoDescricao" placeholder="Ex: Supermercado Assaí, Salário Mensal..." required>
+          <span class="input-error-msg" id="erroDescricao"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="transacaoValor">Valor (R$) <span class="required">*</span></label>
+            <input type="number" id="transacaoValor" step="0.01" min="0.01" placeholder="0,00" required>
+            <span class="input-error-msg" id="erroValor"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="transacaoData">Data <span class="required">*</span></label>
+            <input type="date" id="transacaoData" required>
+            <span class="input-error-msg" id="erroData"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="transacaoCategoria">Categoria <span class="required">*</span></label>
+          <select id="transacaoCategoria" required>
+            <!-- Preenchido dinamicamente -->
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalTransacao()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvarTransacao">Salvar Lançamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL META -->
+  <div id="modalMeta" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalMetaTitulo">Nova Meta Financeira</h3>
+        <button class="modal-close" onclick="fecharModalMeta()">&times;</button>
+      </div>
+
+      <form id="formMeta" onsubmit="salvarMeta(event)">
+        <input type="hidden" id="metaId">
+
+        <div class="form-group">
+          <label for="metaTitulo">Nome da Meta <span class="required">*</span></label>
+          <input type="text" id="metaTitulo" placeholder="Ex: Comprar Celular Novo, Fazer Viagem..." required>
+          <span class="input-error-msg" id="erroMetaTitulo"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="metaValorTotal">Valor Alvo (R$) <span class="required">*</span></label>
+            <input type="number" id="metaValorTotal" step="0.01" min="1" placeholder="Ex: 3500.00" required>
+          </div>
+
+          <div class="form-group">
+            <label for="metaValorAtual">Já Economizado (R$)</label>
+            <input type="number" id="metaValorAtual" step="0.01" min="0" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="metaDataLimite">Data Limite Desejada (Opcional)</label>
+          <input type="date" id="metaDataLimite">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalMeta()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL APORTE META -->
+  <div id="modalAporteMeta" class="modal-backdrop">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Guardar Dinheiro na Meta</h3>
+        <button class="modal-close" onclick="fecharModalAporte()">&times;</button>
+      </div>
+
+      <form id="formAporte" onsubmit="confirmarAporteMeta(event)">
+        <input type="hidden" id="aporteMetaId">
+        <p id="aporteMetaNome" class="text-muted" style="margin-bottom: 12px; font-weight: 600;"></p>
+
+        <div class="form-group">
+          <label for="aporteValor">Quanto você quer guardar agora? (R$)</label>
+          <input type="number" id="aporteValor" step="0.01" min="0.01" placeholder="Ex: 150.00" required>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalAporte()">Cancelar</button>
+          <button type="submit" class="btn btn-success">Confirmar Aporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LIMITE -->
+  <div id="modalLimite" class="modal-backdrop">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Definir Limite de Gastos</h3>
+        <button class="modal-close" onclick="fecharModalLimite()">&times;</button>
+      </div>
+
+      <form id="formLimite" onsubmit="salvarLimiteGastos(event)">
+        <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 14px;">
+          Defina o valor máximo que você planeja gastar por mês. O sistema irá alertá-lo quando as despesas se aproximarem do teto.
+        </p>
+
+        <div class="form-group">
+          <label for="inputLimiteMensal">Limite Mensal (R$)</label>
+          <input type="number" id="inputLimiteMensal" step="10" min="0" placeholder="Ex: 3000.00" required>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalLimite()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Limite</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div id="modalConfirmacao" class="modal-backdrop">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitulo">Confirmar Ação</h3>
+        <button class="modal-close" onclick="fecharConfirmacao()">&times;</button>
+      </div>
+      <p id="confirmMensagem" style="margin: 16px 0; color: var(--text-muted);">
+        Tem certeza que deseja prosseguir? Esta ação não pode ser desfeita.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharConfirmacao()">Não, Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmarAcao">Sim, Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
