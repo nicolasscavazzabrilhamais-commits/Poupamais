@@ -78,3 +78,52 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+// Manipulação de cliques nas notificações push
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow("./index.html");
+      }
+    })
+  );
+});
+
+// Evento de Push (quando acionado via Web Push)
+self.addEventListener("push", (event) => {
+  let data = {
+    title: "🚨 PoupaMais - Alerta Financeiro",
+    body: "Você tem movimentações ou dívidas pendentes!",
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png"
+  };
+
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (e) {
+      data.body = event.data.text();
+    }
+  }
+
+  const options = {
+    body: data.body,
+    icon: data.icon || "icons/icon-192.png",
+    badge: data.badge || "icons/icon-192.png",
+    vibrate: [300, 100, 300, 100, 300],
+    requireInteraction: true,
+    tag: "poupamais-push",
+    renotify: true,
+    data: { url: "./index.html" }
+  };
+
+  event.waitUntil(self.registration.showNotification(data.title, options));
+});

@@ -38,6 +38,16 @@
       </div>
 
       <div class="topbar-actions">
+        <!-- Botão de Notificações / Alertas Push -->
+        <button id="btnNotificacoes" class="btn btn-outline-dark btn-notificacoes" onclick="alternarPermissaoNotificacoes()" title="Ativar Notificações e Lembretes de Dívidas">
+          🔔 <span id="txtBtnNotificacoes">Ativar Notificações</span>
+        </button>
+
+        <!-- Botão de Lembrete de Dívidas Imediato -->
+        <button id="btnLembreteDividas" class="btn btn-warning-alert" onclick="acionarLembreteDividas(true)" title="Checar contas e dívidas pendentes">
+          ⚠️ Lembrar Dívidas
+        </button>
+
         <!-- Botão de Instalação PWA -->
         <button id="btnInstalarPwa" class="btn btn-outline-dark btn-instalar-app" style="display: none;" onclick="acionarInstalacaoPwa()" title="Instalar aplicativo no seu dispositivo">
           📲 Instalar App
@@ -711,6 +721,9 @@
       </form>
     </div>
   </div>
+
+  <!-- CONTAINER DE NOTIFICAÇÕES CHAMATIVAS (PUSH NEON OVERLAY) -->
+  <div id="pushNeonOverlay" class="push-neon-overlay" aria-live="assertive"></div>
 
   <!-- TOAST -->
   <div id="toastContainer" class="toast-container"></div>

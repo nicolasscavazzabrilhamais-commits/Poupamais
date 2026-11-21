@@ -1398,3 +1398,299 @@ body {
   color: #ffffff;
   border-color: var(--primary);
 }
+
+/* ============================================================
+   15. SISTEMA DE NOTIFICAÇÕES CHAMATIVAS (PUSH & ALERTAS)
+   ============================================================ */
+
+.btn-notificacoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  border-color: #cbd5e1;
+  transition: var(--transition);
+}
+
+.btn-notificacoes.ativa {
+  background-color: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-warning-alert {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3);
+  animation: pulseButtonAlert 2.5s infinite;
+}
+
+.btn-warning-alert:hover {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(245, 158, 11, 0.45);
+}
+
+@keyframes pulseButtonAlert {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+  }
+}
+
+/* Container Fixo de Notificações Chamativas */
+.push-neon-overlay {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 440px;
+  width: calc(100% - 48px);
+  pointer-events: none;
+}
+
+.push-neon-card {
+  pointer-events: auto;
+  position: relative;
+  background-color: #0b1329;
+  border-radius: 18px;
+  padding: 20px;
+  color: #ffffff;
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  animation: slideInPush 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform 0.2s ease, opacity 0.25s ease;
+}
+
+@keyframes slideInPush {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Tipos de Alerta com Bordas e Efeitos Neon */
+.push-neon-card.tipo-divida {
+  border: 2px solid #ef4444;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.45), 0 15px 35px rgba(0, 0, 0, 0.7);
+  animation: slideInPush 0.45s ease forwards, pulseNeonDanger 2s infinite alternate;
+}
+
+.push-neon-card.tipo-deposito {
+  border: 2px solid #10b981;
+  box-shadow: 0 0 30px rgba(16, 185, 129, 0.45), 0 15px 35px rgba(0, 0, 0, 0.7);
+  animation: slideInPush 0.45s ease forwards, pulseNeonSuccess 2s infinite alternate;
+}
+
+.push-neon-card.tipo-saque {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.45), 0 15px 35px rgba(0, 0, 0, 0.7);
+  animation: slideInPush 0.45s ease forwards, pulseNeonWarning 2s infinite alternate;
+}
+
+@keyframes pulseNeonDanger {
+  0% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.35); }
+  100% { box-shadow: 0 0 40px rgba(239, 68, 68, 0.65), 0 0 10px #ef4444; }
+}
+
+@keyframes pulseNeonSuccess {
+  0% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.35); }
+  100% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.65), 0 0 10px #10b981; }
+}
+
+@keyframes pulseNeonWarning {
+  0% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.35); }
+  100% { box-shadow: 0 0 40px rgba(245, 158, 11, 0.65), 0 0 10px #f59e0b; }
+}
+
+/* Cabeçalho do Card Neon */
+.push-neon-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.push-neon-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tipo-divida .push-neon-badge {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.tipo-deposito .push-neon-badge {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.tipo-saque .push-neon-badge {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.push-neon-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.4rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+  transition: color 0.15s ease;
+}
+
+.push-neon-close:hover {
+  color: #ffffff;
+}
+
+/* Corpo do Alerta */
+.push-neon-body {
+  margin-bottom: 16px;
+}
+
+.push-neon-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 6px;
+  color: #ffffff;
+}
+
+.push-neon-value {
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+  font-family: inherit;
+}
+
+.tipo-deposito .push-neon-value {
+  color: #34d399;
+  text-shadow: 0 0 15px rgba(52, 211, 153, 0.5);
+}
+
+.tipo-saque .push-neon-value {
+  color: #fbbf24;
+  text-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+}
+
+.tipo-divida .push-neon-value {
+  color: #f87171;
+  text-shadow: 0 0 15px rgba(248, 113, 113, 0.5);
+}
+
+.push-neon-desc {
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+/* Ações do Card */
+.push-neon-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.push-neon-btn-action {
+  flex: 1;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: var(--transition);
+}
+
+.tipo-divida .push-neon-btn-action {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+.tipo-divida .push-neon-btn-action:hover {
+  background-color: #dc2626;
+}
+
+.tipo-deposito .push-neon-btn-action {
+  background-color: #10b981;
+  color: #ffffff;
+}
+.tipo-deposito .push-neon-btn-action:hover {
+  background-color: #059669;
+}
+
+.tipo-saque .push-neon-btn-action {
+  background-color: #f59e0b;
+  color: #0f172a;
+}
+.tipo-saque .push-neon-btn-action:hover {
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.push-neon-btn-dismiss {
+  padding: 9px 12px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.push-neon-btn-dismiss:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+/* Barra de Duração Animada */
+.push-neon-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: 100%;
+  transform-origin: left;
+  animation: pushBarCountdown 7s linear forwards;
+}
+
+.tipo-divida .push-neon-progress { background-color: #ef4444; }
+.tipo-deposito .push-neon-progress { background-color: #10b981; }
+.tipo-saque .push-neon-progress { background-color: #f59e0b; }
+
+@keyframes pushBarCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

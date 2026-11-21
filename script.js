@@ -52,6 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
   configurarFormularioTransacao();
   inicializarAutenticacao();
   inicializarPWA();
+  inicializarSistemaNotificacoes();
   atualizarTodaAplicacao();
   processarAcoesUrl();
 });
@@ -739,6 +740,21 @@ function salvarTransacao(event) {
     };
     transacoes.unshift(nova);
     mostrarToast("Movimentação cadastrada com sucesso!", "success");
+
+    // Dispara Notificação Chamativa (Entrada ou Saída de Dinheiro)
+    if (tipo === "receita") {
+      dispararNotificacaoChamativa("deposito", {
+        valor: valor,
+        descricao: descricao,
+        categoria: categoria
+      });
+    } else {
+      dispararNotificacaoChamativa("saque", {
+        valor: valor,
+        descricao: descricao,
+        categoria: categoria
+      });
+    }
   }
 
   salvarTransacoesStorage();
@@ -984,6 +1000,13 @@ function confirmarAporteMeta(event) {
     fecharModalAporte();
     atualizarTodaAplicacao();
     mostrarToast(`Excelente! ${formatarMoeda(valorAporte)} adicionados à meta "${m.titulo}".`, "success");
+
+    // Dispara Notificação Chamativa de Depósito / Dinheiro Guardado
+    dispararNotificacaoChamativa("deposito", {
+      valor: valorAporte,
+      descricao: `Guardado para a meta "${m.titulo}"`,
+      categoria: "Investimentos"
+    });
   }
 }
 
@@ -1708,5 +1731,347 @@ function processarAcoesUrl() {
     setTimeout(() => abrirModalTransacao("despesa"), 400);
   } else if (acao === "nova-receita") {
     setTimeout(() => abrirModalTransacao("receita"), 400);
+  }
+}
+
+/* ============================================================
+   14. SISTEMA DE NOTIFICAÇÕES CHAMATIVAS (PUSH & ALERTAS VISUAIS/SONOROS)
+   ============================================================ */
+
+let audioCtx = null;
+
+function inicializarAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+// Síntese de som chamativo sem arquivos externos (Web Audio API)
+function tocarSomChamativo(tipo) {
+  try {
+    inicializarAudioContext();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+
+    if (tipo === "deposito") {
+      // Som alegre de moedas / cash register (3 notas rápidas ascendentes)
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(587.33, now); // D5
+      osc1.frequency.setValueAtTime(880, now + 0.1); // A5
+
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(1174.66, now + 0.18); // D6
+
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc1.stop(now + 0.18);
+      osc2.start(now + 0.18);
+      osc2.stop(now + 0.6);
+
+    } else if (tipo === "saque") {
+      // Som de aviso de saída / débito
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.3);
+
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.35);
+
+    } else if (tipo === "divida") {
+      // Som chamativo de alerta urgente (duplo bipe de atenção)
+      for (let i = 0; i < 2; i++) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const start = now + (i * 0.18);
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(750, start);
+        osc.frequency.linearRampToValueAtTime(950, start + 0.12);
+
+        gain.gain.setValueAtTime(0.22, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(start);
+        osc.stop(start + 0.14);
+      }
+    }
+  } catch (err) {
+    console.warn("Áudio não reproduzido:", err);
+  }
+}
+
+// Inicializa o botão e estados de notificação
+function inicializarSistemaNotificacoes() {
+  atualizarBotaoNotificacoes();
+
+  // Verifica dívidas automaticamente após 2.5 segundos do carregamento da página
+  setTimeout(() => {
+    acionarLembreteDividas(false);
+  }, 2500);
+}
+
+function atualizarBotaoNotificacoes() {
+  const btn = document.getElementById("btnNotificacoes");
+  const txt = document.getElementById("txtBtnNotificacoes");
+  if (!btn || !txt) return;
+
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      btn.classList.add("ativa");
+      txt.textContent = "Notificações Ativas";
+      btn.title = "Notificações ativadas com sucesso!";
+    } else if (Notification.permission === "denied") {
+      btn.classList.remove("ativa");
+      txt.textContent = "Notificações Bloqueadas";
+      btn.title = "Você bloqueou as notificações nas opções do navegador.";
+    } else {
+      btn.classList.remove("ativa");
+      txt.textContent = "Ativar Notificações";
+      btn.title = "Clique para ativar os lembretes de dívidas e movimentações!";
+    }
+  } else {
+    btn.style.display = "none";
+  }
+}
+
+// Solicita permissão de notificação nativa ao usuário
+async function alternarPermissaoNotificacoes() {
+  inicializarAudioContext();
+
+  if (!("Notification" in window)) {
+    mostrarToast("Seu navegador não suporta notificações nativas.", "warning");
+    return;
+  }
+
+  if (Notification.permission === "granted") {
+    mostrarToast("As notificações já estão ativadas! Enviando demonstração chamativa...", "info");
+    dispararNotificacaoChamativa("divida", {
+      tituloPersonalizado: "🚨 NOTIFICAÇÕES ATIVADAS!",
+      descricaoPersonalizada: "Você será avisado sempre que colocar dinheiro, retirar ou tiver dívidas e contas a vencer."
+    });
+    return;
+  }
+
+  try {
+    const permissao = await Notification.requestPermission();
+    atualizarBotaoNotificacoes();
+
+    if (permissao === "granted") {
+      mostrarToast("Perfeito! Alertas e lembretes de dívidas ativados!", "success");
+      dispararNotificacaoChamativa("deposito", {
+        tituloPersonalizado: "🔔 NOTIFICAÇÕES ATIVADAS COM SUCESSO!",
+        descricaoPersonalizada: "O PoupaMais agora vai te alertar sobre contas a pagar, depósitos e retiradas!"
+      });
+    } else {
+      mostrarToast("Permissão negada. Você ainda verá os alertas visuais chamativos na tela.", "info");
+    }
+  } catch (err) {
+    console.error("Erro ao solicitar permissão de notificação:", err);
+  }
+}
+
+// Função principal de disparo de notificação chamativa
+function dispararNotificacaoChamativa(tipo, dados = {}) {
+  // 1. Toca som sintetizado
+  tocarSomChamativo(tipo);
+
+  // 2. Prepara título e corpo com emojis
+  let titulo = "";
+  let valorFormatado = dados.valor ? formatarMoeda(dados.valor) : "";
+  let textoDescricao = "";
+  let badgeTexto = "";
+
+  if (tipo === "deposito") {
+    badgeTexto = "💰 DINHEIRO NA CONTA";
+    titulo = dados.tituloPersonalizado || "🎉 ENTRADA DE DINHEIRO!";
+    textoDescricao = dados.descricaoPersonalizada || `+${valorFormatado} adicionado em "${dados.descricao || 'Receita'}". Seu saldo aumentou!`;
+  } else if (tipo === "saque") {
+    badgeTexto = "💸 SAÍDA DE DINHEIRO";
+    titulo = dados.tituloPersonalizado || "⚠️ RETIRADA / DESPESA REGISTRADA";
+    textoDescricao = dados.descricaoPersonalizada || `-${valorFormatado} debitado em "${dados.descricao || 'Despesa'}". Atenção ao seu teto mensal!`;
+  } else if (tipo === "divida") {
+    badgeTexto = "🚨 ALERTA: DÍVIDAS & CONTAS";
+    titulo = dados.tituloPersonalizado || "⚠️ LEMBRETE URGENTE DE DÍVIDAS!";
+    textoDescricao = dados.descricaoPersonalizada || (dados.detalhes || "Você possui contas pendentes a vencer neste mês. Evite multas e juros!");
+  }
+
+  // 3. Dispara Push Nativo do Sistema (se permitido)
+  enviarNotificacaoPushNativa(titulo, {
+    body: `${valorFormatado ? valorFormatado + ' - ' : ''}${textoDescricao}`,
+    tipo: tipo
+  });
+
+  // 4. Exibe Card Flutuante Neon Chamativo na Tela (In-App)
+  exibirCardNeonChamativo({
+    tipo,
+    badgeTexto,
+    titulo,
+    valorFormatado,
+    textoDescricao
+  });
+}
+
+// Envia Notificação Push Nativa (Desktop / Mobile PWA)
+function enviarNotificacaoPushNativa(titulo, options = {}) {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    return;
+  }
+
+  const pushOptions = {
+    body: options.body || "Alerta do PoupaMais",
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    vibrate: [300, 100, 300, 100, 300],
+    requireInteraction: true,
+    tag: "poupamais-" + (options.tipo || "alert"),
+    renotify: true
+  };
+
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then((reg) => {
+      reg.showNotification(titulo, pushOptions);
+    }).catch(() => {
+      new Notification(titulo, pushOptions);
+    });
+  } else {
+    try {
+      new Notification(titulo, pushOptions);
+    } catch (e) {
+      console.warn("Falha ao abrir notificação nativa direta:", e);
+    }
+  }
+}
+
+// Renderiza o Card Neon Chamativo na Tela
+function exibirCardNeonChamativo(dados) {
+  const overlay = document.getElementById("pushNeonOverlay");
+  if (!overlay) return;
+
+  const card = document.createElement("div");
+  card.className = `push-neon-card tipo-${dados.tipo}`;
+
+  card.innerHTML = `
+    <div class="push-neon-header">
+      <span class="push-neon-badge">${escapeHtml(dados.badgeTexto)}</span>
+      <button class="push-neon-close" onclick="this.closest('.push-neon-card').remove()" title="Fechar">&times;</button>
+    </div>
+    <div class="push-neon-body">
+      <h4 class="push-neon-title">${escapeHtml(dados.titulo)}</h4>
+      ${dados.valorFormatado ? `<div class="push-neon-value">${escapeHtml(dados.valorFormatado)}</div>` : ""}
+      <p class="push-neon-desc">${escapeHtml(dados.textoDescricao)}</p>
+    </div>
+    <div class="push-neon-actions">
+      <button class="push-neon-btn-action" onclick="navegarParaHistorico(); this.closest('.push-neon-card').remove();">
+        👀 Ver no Extrato
+      </button>
+      <button class="push-neon-btn-dismiss" onclick="this.closest('.push-neon-card').remove();">
+        Dispensar
+      </button>
+    </div>
+    <div class="push-neon-progress"></div>
+  `;
+
+  overlay.appendChild(card);
+
+  // Remove automaticamente após 7 segundos
+  setTimeout(() => {
+    if (card && card.parentElement) {
+      card.style.opacity = "0";
+      card.style.transform = "translateY(-20px) scale(0.95)";
+      setTimeout(() => card.remove(), 250);
+    }
+  }, 7000);
+}
+
+function navegarParaHistorico() {
+  navegarPara("historico");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// Analisador de Dívidas e Contas a Pagar
+function acionarLembreteDividas(manual = false) {
+  const hoje = new Date();
+  const anoMesAtual = mesSelecionado || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+
+  // Busca despesas do mês atual
+  const despesasDoMes = transacoes.filter((t) => t.tipo === "despesa" && t.data.startsWith(anoMesAtual));
+  const totalDespesas = despesasDoMes.reduce((acc, t) => acc + t.valor, 0);
+
+  // Identifica contas essenciais/moradia ou dívidas
+  const contasFixas = despesasDoMes.filter((t) => {
+    const desc = (t.descricao || "").toLowerCase();
+    const cat = t.categoria || "";
+    return (
+      cat === "Moradia" ||
+      cat === "Saúde" ||
+      desc.includes("aluguel") ||
+      desc.includes("condomínio") ||
+      desc.includes("fatura") ||
+      desc.includes("cartão") ||
+      desc.includes("luz") ||
+      desc.includes("água") ||
+      desc.includes("plano") ||
+      desc.includes("empréstimo") ||
+      desc.includes("dívida")
+    );
+  });
+
+  const totalContasFixas = contasFixas.reduce((acc, t) => acc + t.valor, 0);
+
+  if (totalDespesas > 0 || totalContasFixas > 0) {
+    let msg = "";
+    if (totalContasFixas > 0) {
+      msg = `Você tem ${contasFixas.length} contas essenciais somando ${formatarMoeda(totalContasFixas)} este mês.`;
+    } else {
+      msg = `Seus gastos este mês somam ${formatarMoeda(totalDespesas)}.`;
+    }
+
+    if (totalDespesas >= limiteGastosMensal) {
+      msg += ` 🚨 ATENÇÃO: Você atingiu 100% do seu teto mensal (${formatarMoeda(limiteGastosMensal)})! Evite contrair mais dívidas.`;
+    } else if (totalDespesas >= limiteGastosMensal * 0.8) {
+      msg += ` ⚠️ Alerta: Você já utilizou mais de 80% do seu limite mensal!`;
+    } else {
+      msg += ` Fique atento aos vencimentos para não pagar multas ou juros atrasados!`;
+    }
+
+    dispararNotificacaoChamativa("divida", {
+      valor: totalContasFixas > 0 ? totalContasFixas : totalDespesas,
+      detalhes: msg
+    });
+  } else if (manual) {
+    mostrarToast("Ótima notícia! Nenhuma despesa ou dívida pendente registrada para este mês.", "success");
+    dispararNotificacaoChamativa("deposito", {
+      tituloPersonalizado: "✅ PARABÉNS! SEM DÍVIDAS REGISTRADAS",
+      descricaoPersonalizada: "Seu controle financeiro está 100% em dia para este período! Continue poupando."
+    });
   }
 }
