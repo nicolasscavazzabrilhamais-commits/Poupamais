@@ -202,6 +202,22 @@
           </div>
         </div>
 
+        <!-- Seção de Contas Bancárias & Open Finance -->
+        <div class="card bank-accounts-card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3>🏦 Minhas Contas Bancárias & Open Finance</h3>
+              <span class="card-subtitle">Contas conectadas com saldo sincronizado em tempo real</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="abrirModalVincularBanco()">
+              <span class="icon">+</span> Conectar Banco
+            </button>
+          </div>
+          <div id="gridContasBancarias" class="bank-accounts-grid">
+            <!-- Preenchido dinamicamente pelo JavaScript -->
+          </div>
+        </div>
+
         <!-- Seção Inferior: Últimos Lançamentos Rápidos + Metas Rápidas -->
         <div class="dashboard-split-grid">
           <!-- Últimas Transações -->
@@ -512,6 +528,13 @@
           </select>
         </div>
 
+        <div class="form-group">
+          <label for="transacaoContaBancaria">Vincular a uma Conta Bancária (Opcional)</label>
+          <select id="transacaoContaBancaria">
+            <option value="">Nenhuma (Dinheiro em Espécie / Carteira)</option>
+          </select>
+        </div>
+
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick="fecharModalTransacao()">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="btnSalvarTransacao">Salvar Lançamento</button>
@@ -640,13 +663,16 @@
         <button class="modal-close" onclick="fecharModalAuth()">&times;</button>
       </div>
 
-      <!-- Abas de alternância: Login e Cadastro -->
+      <!-- Abas de alternância: Login, Cadastro e Recuperação -->
       <div class="auth-tabs">
         <button type="button" id="tabAuthLogin" class="auth-tab-btn active" onclick="alternarAbaAuth('login')">
           🔑 Fazer Login
         </button>
         <button type="button" id="tabAuthCadastro" class="auth-tab-btn" onclick="alternarAbaAuth('cadastro')">
           📝 Criar Nova Conta
+        </button>
+        <button type="button" id="tabAuthRecuperar" class="auth-tab-btn" onclick="alternarAbaAuth('recuperar')">
+          🔄 Recuperar Conta
         </button>
       </div>
 
@@ -664,17 +690,22 @@
           <span class="input-error-msg" id="erroLoginSenha"></span>
         </div>
 
-        <div class="modal-actions" style="justify-content: space-between; align-items: center;">
-          <button type="button" class="btn-text" onclick="alternarAbaAuth('cadastro')">
-            Não tem conta? Cadastre-se
-          </button>
+        <div class="modal-actions" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <button type="button" class="btn-text" onclick="alternarAbaAuth('cadastro')">
+              Não tem conta? Cadastre-se
+            </button>
+            <button type="button" class="btn-text" style="color: var(--text-muted); font-size: 0.82rem;" onclick="alternarAbaAuth('recuperar')">
+              Esqueceu a senha? Recuperar conta
+            </button>
+          </div>
           <button type="submit" class="btn btn-primary">
             Entrar
           </button>
         </div>
       </form>
 
-      <!-- Formulário de Cadastro -->
+      <!-- Formulário de Cadastro com Verificação de Idade -->
       <form id="formCadastro" onsubmit="executarCadastro(event)" style="display: none;">
         <div class="form-group">
           <label for="cadNome">Nome Completo <span class="required">*</span></label>
@@ -682,17 +713,23 @@
           <span class="input-error-msg" id="erroCadNome"></span>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="cadEmail">E-mail <span class="required">*</span></label>
-            <input type="email" id="cadEmail" placeholder="seu@email.com" required>
-            <span class="input-error-msg" id="erroCadEmail"></span>
-          </div>
+        <div class="form-group">
+          <label for="cadEmail">E-mail <span class="required">*</span></label>
+          <input type="email" id="cadEmail" placeholder="seu@email.com" required>
+          <span class="input-error-msg" id="erroCadEmail"></span>
+        </div>
 
+        <div class="form-row">
           <div class="form-group">
             <label for="cadTelefone">Telefone com DDD <span class="required">*</span></label>
             <input type="tel" id="cadTelefone" placeholder="(11) 99999-9999" maxlength="15" required>
             <span class="input-error-msg" id="erroCadTelefone"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="cadDataNascimento">Data de Nascimento <span class="required">*</span></label>
+            <input type="date" id="cadDataNascimento" required>
+            <span class="input-error-msg" id="erroCadDataNascimento"></span>
           </div>
         </div>
 
@@ -719,6 +756,138 @@
           </button>
         </div>
       </form>
+
+      <!-- Formulário de Recuperação de Conta com Código de Segurança -->
+      <form id="formRecuperar" onsubmit="executarRecuperacaoConta(event)" style="display: none;">
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+          Informe seu e-mail para receber um código de recuperação seguro de 6 dígitos.
+        </p>
+
+        <div class="form-group">
+          <label for="recuperarEmail">E-mail Cadastrado <span class="required">*</span></label>
+          <div style="display: flex; gap: 8px;">
+            <input type="email" id="recuperarEmail" placeholder="seu@email.com" required style="flex: 1;">
+            <button type="button" class="btn btn-outline-dark" onclick="gerarCodigoRecuperacao()" id="btnGerarCodigo" style="white-space: nowrap;">
+              Gerar Código
+            </button>
+          </div>
+          <span class="input-error-msg" id="erroRecuperarEmail"></span>
+        </div>
+
+        <!-- Banner com o Código de Verificação Gerado -->
+        <div id="boxCodigoRecuperacao" class="recovery-code-box" style="display: none;">
+          <div class="code-header">
+            <span>🔐 Código de Verificação:</span>
+            <small>Válido por 10 minutos</small>
+          </div>
+          <div class="code-number" id="txtCodigoGerado">000000</div>
+          <p class="code-hint">Copie ou digite o código de 6 dígitos acima no campo abaixo para validar sua identidade.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="recuperarCodigo">Código de 6 Dígitos <span class="required">*</span></label>
+          <input type="text" id="recuperarCodigo" placeholder="Digite o código gerado" maxlength="6" required>
+          <span class="input-error-msg" id="erroRecuperarCodigo"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recuperarNovaSenha">Nova Senha <span class="required">*</span></label>
+            <input type="password" id="recuperarNovaSenha" placeholder="Mínimo 6 caracteres" minlength="6" required>
+            <span class="input-error-msg" id="erroRecuperarNovaSenha"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="recuperarConfirmaSenha">Confirmar Nova Senha <span class="required">*</span></label>
+            <input type="password" id="recuperarConfirmaSenha" placeholder="Repita a nova senha" minlength="6" required>
+            <span class="input-error-msg" id="erroRecuperarConfirmaSenha"></span>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="justify-content: space-between; align-items: center;">
+          <button type="button" class="btn-text" onclick="alternarAbaAuth('login')">
+            ← Voltar ao Login
+          </button>
+          <button type="submit" class="btn btn-success">
+            Redefinir Senha
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 7: VINCULAR CONTA BANCÁRIA (OPEN FINANCE)
+       ============================================================ -->
+  <div id="modalVincularBanco" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalBancoTitulo">🏦 Conectar Conta Bancária (Open Finance)</h3>
+        <button class="modal-close" onclick="fecharModalVincularBanco()">&times;</button>
+      </div>
+
+      <form id="formVincularBanco" onsubmit="salvarContaBancaria(event)">
+        <input type="hidden" id="bancoId">
+
+        <div class="form-group">
+          <label for="bancoInstituicao">Instituição Financeira (Banco) <span class="required">*</span></label>
+          <select id="bancoInstituicao" required>
+            <option value="">Selecione o banco...</option>
+            <option value="Nubank" data-cor="#820ad1">💜 Nubank</option>
+            <option value="Banco do Brasil" data-cor="#003882">💛 Banco do Brasil</option>
+            <option value="Itaú" data-cor="#ec7000">🧡 Itaú Unibanco</option>
+            <option value="Bradesco" data-cor="#cc092f">❤️ Bradesco</option>
+            <option value="Santander" data-cor="#e60000">🔴 Santander</option>
+            <option value="Caixa Econômica" data-cor="#005ca9">🔵 Caixa Econômica Federal</option>
+            <option value="Inter" data-cor="#ff7a00">🟠 Banco Inter</option>
+            <option value="C6 Bank" data-cor="#242424">⚫ C6 Bank</option>
+            <option value="Outro" data-cor="#059669">🏛️ Outro Banco / Cooperativa</option>
+          </select>
+          <span class="input-error-msg" id="erroBancoInstituicao"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bancoTipoConta">Tipo de Conta <span class="required">*</span></label>
+            <select id="bancoTipoConta" required>
+              <option value="Conta Corrente">Conta Corrente</option>
+              <option value="Conta Poupança">Conta Poupança</option>
+              <option value="Conta Salário">Conta Salário</option>
+              <option value="Conta Investimentos">Conta Investimentos</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="bancoSaldoInicial">Saldo Atual em Conta (R$) <span class="required">*</span></label>
+            <input type="number" id="bancoSaldoInicial" step="0.01" placeholder="Ex: 2500.00" required>
+            <span class="input-error-msg" id="erroBancoSaldo"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bancoAgencia">Agência (Opcional)</label>
+            <input type="text" id="bancoAgencia" placeholder="Ex: 0001" maxlength="8">
+          </div>
+
+          <div class="form-group">
+            <label for="bancoConta">Número da Conta ou Chave Pix <span class="required">*</span></label>
+            <input type="text" id="bancoConta" placeholder="Ex: 12345-6 ou pix@email.com" required>
+            <span class="input-error-msg" id="erroBancoConta"></span>
+          </div>
+        </div>
+
+        <div class="open-finance-badge">
+          <span>🔒 Conexão Criptografada e Segura (Simulação Open Finance Pessoal)</span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalVincularBanco()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvarBanco">Vincular Conta</button>
+        </div>
+      </form>
+    </div>
+  </div>
     </div>
   </div>
 
