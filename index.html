@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PoupaMais - Controle Financeiro Pessoal</title>
+  <!-- Configurações PWA (Progressive Web App) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PoupaMais">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
   <link rel="stylesheet" href="style.css">
   <!-- Chart.js para gráficos profissionais -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -28,6 +38,27 @@
       </div>
 
       <div class="topbar-actions">
+        <!-- Botão de Instalação PWA -->
+        <button id="btnInstalarPwa" class="btn btn-outline-dark btn-instalar-app" style="display: none;" onclick="acionarInstalacaoPwa()" title="Instalar aplicativo no seu dispositivo">
+          📲 Instalar App
+        </button>
+
+        <!-- Widget de Autenticação / Usuário -->
+        <div id="userAuthWidget" class="user-auth-widget">
+          <button id="btnAbrirAuth" class="btn btn-outline-dark" onclick="abrirModalAuth('login')">
+            👤 Entrar / Cadastrar
+          </button>
+          <div id="userLoggedInfo" class="user-logged-info" style="display: none;">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <div class="user-greeting">
+              <span class="user-hello">Olá,</span>
+              <strong class="user-name" id="userGreetingName">Usuário</strong>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" onclick="fazerLogout()" title="Sair da conta">
+              Sair
+            </button>
+          </div>
+        </div>
         <!-- Seletor de Mês/Ano Global -->
         <div class="month-selector-wrapper">
           <label for="filtroMesGlobal" class="sr-only">Filtrar por Mês</label>
@@ -586,6 +617,98 @@
         <button type="button" class="btn btn-secondary" onclick="fecharConfirmacao()">Não, Cancelar</button>
         <button type="button" class="btn btn-danger" id="btnConfirmarAcao">Sim, Confirmar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 6: AUTENTICAÇÃO (CADASTRO E LOGIN DE USUÁRIO)
+       ============================================================ -->
+  <div id="modalAuth" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalAuthTitulo">Acesse sua Conta</h3>
+        <button class="modal-close" onclick="fecharModalAuth()">&times;</button>
+      </div>
+
+      <!-- Abas de alternância: Login e Cadastro -->
+      <div class="auth-tabs">
+        <button type="button" id="tabAuthLogin" class="auth-tab-btn active" onclick="alternarAbaAuth('login')">
+          🔑 Fazer Login
+        </button>
+        <button type="button" id="tabAuthCadastro" class="auth-tab-btn" onclick="alternarAbaAuth('cadastro')">
+          📝 Criar Nova Conta
+        </button>
+      </div>
+
+      <!-- Formulário de Login -->
+      <form id="formLogin" onsubmit="executarLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">E-mail <span class="required">*</span></label>
+          <input type="email" id="loginEmail" placeholder="seu@email.com" required>
+          <span class="input-error-msg" id="erroLoginEmail"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="loginSenha">Senha <span class="required">*</span></label>
+          <input type="password" id="loginSenha" placeholder="Digite sua senha" required>
+          <span class="input-error-msg" id="erroLoginSenha"></span>
+        </div>
+
+        <div class="modal-actions" style="justify-content: space-between; align-items: center;">
+          <button type="button" class="btn-text" onclick="alternarAbaAuth('cadastro')">
+            Não tem conta? Cadastre-se
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Entrar
+          </button>
+        </div>
+      </form>
+
+      <!-- Formulário de Cadastro -->
+      <form id="formCadastro" onsubmit="executarCadastro(event)" style="display: none;">
+        <div class="form-group">
+          <label for="cadNome">Nome Completo <span class="required">*</span></label>
+          <input type="text" id="cadNome" placeholder="Ex: Nicolas Scavazza" required>
+          <span class="input-error-msg" id="erroCadNome"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cadEmail">E-mail <span class="required">*</span></label>
+            <input type="email" id="cadEmail" placeholder="seu@email.com" required>
+            <span class="input-error-msg" id="erroCadEmail"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="cadTelefone">Telefone com DDD <span class="required">*</span></label>
+            <input type="tel" id="cadTelefone" placeholder="(11) 99999-9999" maxlength="15" required>
+            <span class="input-error-msg" id="erroCadTelefone"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cadSenha">Senha <span class="required">*</span></label>
+            <input type="password" id="cadSenha" placeholder="Mínimo 6 caracteres" required minlength="6">
+            <span class="input-error-msg" id="erroCadSenha"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="cadConfirmaSenha">Confirmar Senha <span class="required">*</span></label>
+            <input type="password" id="cadConfirmaSenha" placeholder="Repita a senha" required minlength="6">
+            <span class="input-error-msg" id="erroCadConfirmaSenha"></span>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="justify-content: space-between; align-items: center;">
+          <button type="button" class="btn-text" onclick="alternarAbaAuth('login')">
+            Já possui conta? Fazer login
+          </button>
+          <button type="submit" class="btn btn-success">
+            Criar Minha Conta
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

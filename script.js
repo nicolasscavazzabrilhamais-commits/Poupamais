@@ -7,6 +7,8 @@
 const STORAGE_KEY_TRANSACOES = "poupamais_transacoes_v3";
 const STORAGE_KEY_METAS = "poupamais_metas_v3";
 const STORAGE_KEY_LIMITE = "poupamais_limite_v3";
+const STORAGE_KEY_USUARIOS = "poupamais_usuarios_v1";
+const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
 
 // Estado Global da Aplicação
 let transacoes = [];
@@ -15,6 +17,7 @@ let limiteGastosMensal = 3800;
 let mesSelecionado = "";
 let transacaoIdParaExcluir = null;
 let metaIdParaExcluir = null;
+let usuarioLogado = null;
 
 // Instâncias dos Gráficos (Chart.js)
 let chartCategoriasInstancia = null;
@@ -47,7 +50,10 @@ document.addEventListener("DOMContentLoaded", () => {
   carregarDadosStorage();
   inicializarSeletorMeses();
   configurarFormularioTransacao();
+  inicializarAutenticacao();
+  inicializarPWA();
   atualizarTodaAplicacao();
+  processarAcoesUrl();
 });
 
 // Carrega os dados ou popula com exemplos realistas (dados fake)
@@ -1328,4 +1334,379 @@ function escapeHtml(texto) {
   const div = document.createElement("div");
   div.textContent = texto;
   return div.innerHTML;
+}
+
+/* ============================================================
+   12. SISTEMA DE AUTENTICAÇÃO E CADASTRO DE USUÁRIO
+   ============================================================ */
+
+function inicializarAutenticacao() {
+  const salvo = localStorage.getItem(STORAGE_KEY_USUARIO_LOGADO);
+  if (salvo) {
+    try {
+      usuarioLogado = JSON.parse(salvo);
+    } catch (e) {
+      usuarioLogado = null;
+      localStorage.removeItem(STORAGE_KEY_USUARIO_LOGADO);
+    }
+  } else {
+    usuarioLogado = null;
+  }
+
+  atualizarInterfaceUsuario();
+
+  // Configura máscara de telefone no formulário de cadastro
+  const inputTel = document.getElementById("cadTelefone");
+  if (inputTel) {
+    inputTel.addEventListener("input", aplicarMascaraTelefone);
+  }
+
+  // Fecha o modal ao clicar fora (no backdrop)
+  const modalAuth = document.getElementById("modalAuth");
+  if (modalAuth) {
+    modalAuth.addEventListener("click", (e) => {
+      if (e.target === modalAuth) {
+        fecharModalAuth();
+      }
+    });
+  }
+}
+
+function atualizarInterfaceUsuario() {
+  const btnAbrirAuth = document.getElementById("btnAbrirAuth");
+  const userLoggedInfo = document.getElementById("userLoggedInfo");
+  const userAvatar = document.getElementById("userAvatar");
+  const userGreetingName = document.getElementById("userGreetingName");
+
+  if (!btnAbrirAuth || !userLoggedInfo) return;
+
+  if (usuarioLogado && usuarioLogado.nome) {
+    btnAbrirAuth.style.display = "none";
+    userLoggedInfo.style.display = "inline-flex";
+
+    const primeiroNome = usuarioLogado.nome.trim().split(" ")[0];
+    const inicial = primeiroNome.charAt(0).toUpperCase();
+
+    if (userAvatar) userAvatar.textContent = inicial;
+    if (userGreetingName) userGreetingName.textContent = primeiroNome;
+  } else {
+    btnAbrirAuth.style.display = "inline-flex";
+    userLoggedInfo.style.display = "none";
+  }
+}
+
+function abrirModalAuth(modo = "login") {
+  limparErrosAuth();
+  alternarAbaAuth(modo);
+  const modal = document.getElementById("modalAuth");
+  if (modal) {
+    modal.classList.add("show");
+  }
+}
+
+function fecharModalAuth() {
+  const modal = document.getElementById("modalAuth");
+  if (modal) {
+    modal.classList.remove("show");
+  }
+  limparErrosAuth();
+}
+
+function alternarAbaAuth(modo) {
+  limparErrosAuth();
+  const titulo = document.getElementById("modalAuthTitulo");
+  const tabLogin = document.getElementById("tabAuthLogin");
+  const tabCadastro = document.getElementById("tabAuthCadastro");
+  const formLogin = document.getElementById("formLogin");
+  const formCadastro = document.getElementById("formCadastro");
+
+  if (modo === "login") {
+    if (titulo) titulo.textContent = "Acesse sua Conta";
+    if (tabLogin) tabLogin.classList.add("active");
+    if (tabCadastro) tabCadastro.classList.remove("active");
+    if (formLogin) formLogin.style.display = "block";
+    if (formCadastro) formCadastro.style.display = "none";
+  } else {
+    if (titulo) titulo.textContent = "Criar Nova Conta";
+    if (tabLogin) tabLogin.classList.remove("active");
+    if (tabCadastro) tabCadastro.classList.add("active");
+    if (formLogin) formLogin.style.display = "none";
+    if (formCadastro) formCadastro.style.display = "block";
+  }
+}
+
+function limparErrosAuth() {
+  const ids = [
+    "erroLoginEmail",
+    "erroLoginSenha",
+    "erroCadNome",
+    "erroCadEmail",
+    "erroCadTelefone",
+    "erroCadSenha",
+    "erroCadConfirmaSenha"
+  ];
+  ids.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "";
+  });
+}
+
+function obterUsuariosCadastrados() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY_USUARIOS);
+    return data ? JSON.parse(data) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function salvarUsuariosCadastrados(lista) {
+  localStorage.setItem(STORAGE_KEY_USUARIOS, JSON.stringify(lista));
+}
+
+function aplicarMascaraTelefone(e) {
+  let v = e.target.value.replace(/\D/g, "");
+  if (v.length > 11) v = v.substring(0, 11);
+
+  if (v.length > 10) {
+    v = v.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
+  } else if (v.length > 6) {
+    v = v.replace(/^(\d{2})(\d{4})(\d{0,4})$/, "($1) $2-$3");
+  } else if (v.length > 2) {
+    v = v.replace(/^(\d{2})(\d{0,5})$/, "($1) $2");
+  } else if (v.length > 0) {
+    v = v.replace(/^(\d*)$/, "($1");
+  }
+  e.target.value = v;
+}
+
+function executarCadastro(event) {
+  event.preventDefault();
+  limparErrosAuth();
+
+  const nomeInput = document.getElementById("cadNome");
+  const emailInput = document.getElementById("cadEmail");
+  const telInput = document.getElementById("cadTelefone");
+  const senhaInput = document.getElementById("cadSenha");
+  const confirmaSenhaInput = document.getElementById("cadConfirmaSenha");
+
+  const nome = (nomeInput ? nomeInput.value : "").trim();
+  const email = (emailInput ? emailInput.value : "").trim().toLowerCase();
+  const telefone = (telInput ? telInput.value : "").trim();
+  const senha = senhaInput ? senhaInput.value : "";
+  const confirmaSenha = confirmaSenhaInput ? confirmaSenhaInput.value : "";
+
+  let temErro = false;
+
+  if (nome.length < 3) {
+    const el = document.getElementById("erroCadNome");
+    if (el) el.textContent = "Informe seu nome completo (pelo menos 3 letras).";
+    temErro = true;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    const el = document.getElementById("erroCadEmail");
+    if (el) el.textContent = "Informe um e-mail válido.";
+    temErro = true;
+  }
+
+  const telDigitos = telefone.replace(/\D/g, "");
+  if (telDigitos.length < 10) {
+    const el = document.getElementById("erroCadTelefone");
+    if (el) el.textContent = "Informe um telefone válido com DDD (mínimo 10 dígitos).";
+    temErro = true;
+  }
+
+  if (senha.length < 6) {
+    const el = document.getElementById("erroCadSenha");
+    if (el) el.textContent = "A senha deve ter pelo menos 6 caracteres.";
+    temErro = true;
+  }
+
+  if (senha !== confirmaSenha) {
+    const el = document.getElementById("erroCadConfirmaSenha");
+    if (el) el.textContent = "As senhas não coincidem.";
+    temErro = true;
+  }
+
+  if (temErro) return;
+
+  const usuarios = obterUsuariosCadastrados();
+  const jaExiste = usuarios.some((u) => u.email.toLowerCase() === email);
+  if (jaExiste) {
+    const el = document.getElementById("erroCadEmail");
+    if (el) el.textContent = "Este e-mail já está cadastrado em outra conta.";
+    return;
+  }
+
+  const novoUsuario = {
+    id: "usr_" + Date.now(),
+    nome: nome,
+    email: email,
+    telefone: telefone,
+    senha: senha,
+    criadoEm: new Date().toISOString()
+  };
+
+  usuarios.push(novoUsuario);
+  salvarUsuariosCadastrados(usuarios);
+
+  // Autentica o usuário automaticamente
+  usuarioLogado = {
+    id: novoUsuario.id,
+    nome: novoUsuario.nome,
+    email: novoUsuario.email,
+    telefone: novoUsuario.telefone
+  };
+  localStorage.setItem(STORAGE_KEY_USUARIO_LOGADO, JSON.stringify(usuarioLogado));
+
+  // Limpa campos do formulário
+  if (nomeInput) nomeInput.value = "";
+  if (emailInput) emailInput.value = "";
+  if (telInput) telInput.value = "";
+  if (senhaInput) senhaInput.value = "";
+  if (confirmaSenhaInput) confirmaSenhaInput.value = "";
+
+  fecharModalAuth();
+  atualizarInterfaceUsuario();
+  mostrarToast(`Conta criada com sucesso! Bem-vindo(a), ${novoUsuario.nome.split(" ")[0]}!`, "success");
+}
+
+function executarLogin(event) {
+  event.preventDefault();
+  limparErrosAuth();
+
+  const emailInput = document.getElementById("loginEmail");
+  const senhaInput = document.getElementById("loginSenha");
+
+  const email = (emailInput ? emailInput.value : "").trim().toLowerCase();
+  const senha = senhaInput ? senhaInput.value : "";
+
+  let temErro = false;
+  if (!email) {
+    const el = document.getElementById("erroLoginEmail");
+    if (el) el.textContent = "Informe seu e-mail.";
+    temErro = true;
+  }
+  if (!senha) {
+    const el = document.getElementById("erroLoginSenha");
+    if (el) el.textContent = "Informe sua senha.";
+    temErro = true;
+  }
+  if (temErro) return;
+
+  const usuarios = obterUsuariosCadastrados();
+  const usuario = usuarios.find((u) => u.email.toLowerCase() === email);
+
+  if (!usuario) {
+    const el = document.getElementById("erroLoginEmail");
+    if (el) el.textContent = "Conta não encontrada com este e-mail.";
+    return;
+  }
+
+  if (usuario.senha !== senha) {
+    const el = document.getElementById("erroLoginSenha");
+    if (el) el.textContent = "Senha incorreta. Verifique e tente novamente.";
+    return;
+  }
+
+  usuarioLogado = {
+    id: usuario.id,
+    nome: usuario.nome,
+    email: usuario.email,
+    telefone: usuario.telefone
+  };
+  localStorage.setItem(STORAGE_KEY_USUARIO_LOGADO, JSON.stringify(usuarioLogado));
+
+  if (emailInput) emailInput.value = "";
+  if (senhaInput) senhaInput.value = "";
+
+  fecharModalAuth();
+  atualizarInterfaceUsuario();
+  mostrarToast(`Bem-vindo(a) de volta, ${usuario.nome.split(" ")[0]}!`, "success");
+}
+
+function fazerLogout() {
+  usuarioLogado = null;
+  localStorage.removeItem(STORAGE_KEY_USUARIO_LOGADO);
+  atualizarInterfaceUsuario();
+  mostrarToast("Você saiu da conta.", "info");
+}
+
+/* ============================================================
+   13. SUPORTE A PWA (PROGRESSIVE WEB APP) & SERVICE WORKER
+   ============================================================ */
+
+let deferredInstallPrompt = null;
+
+function inicializarPWA() {
+  // Registro do Service Worker
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => {
+          console.log("[PWA] Service Worker registrado com sucesso. Escopo:", reg.scope);
+        })
+        .catch((err) => {
+          console.warn("[PWA] Falha ao registrar Service Worker:", err);
+        });
+    });
+  }
+
+  // Intercepta o evento nativo de instalação do navegador
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+
+    const btnInstalar = document.getElementById("btnInstalarPwa");
+    if (btnInstalar) {
+      btnInstalar.style.display = "inline-flex";
+    }
+  });
+
+  // Evento disparado quando o app é instalado com sucesso
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    const btnInstalar = document.getElementById("btnInstalarPwa");
+    if (btnInstalar) {
+      btnInstalar.style.display = "none";
+    }
+    mostrarToast("PoupaMais instalado com sucesso no seu dispositivo!", "success");
+  });
+}
+
+function acionarInstalacaoPwa() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then((choiceResult) => {
+      if (choiceResult.outcome === "accepted") {
+        mostrarToast("Iniciando instalação do aplicativo...", "info");
+      }
+      deferredInstallPrompt = null;
+      const btnInstalar = document.getElementById("btnInstalarPwa");
+      if (btnInstalar) {
+        btnInstalar.style.display = "none";
+      }
+    });
+  } else {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if (isIOS) {
+      mostrarToast("Para instalar no iPhone/iPad: toque em Compartilhar e selecione 'Adicionar à Tela de Início'.", "info");
+    } else {
+      mostrarToast("Para instalar: abra o menu do seu navegador (⋮) e clique em 'Instalar aplicativo'.", "info");
+    }
+  }
+}
+
+// Processa atalhos de ações vindos de shortcuts da PWA
+function processarAcoesUrl() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const acao = urlParams.get("action");
+  if (acao === "nova-despesa") {
+    setTimeout(() => abrirModalTransacao("despesa"), 400);
+  } else if (acao === "nova-receita") {
+    setTimeout(() => abrirModalTransacao("receita"), 400);
+  }
 }
