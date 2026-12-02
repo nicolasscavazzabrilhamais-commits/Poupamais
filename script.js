@@ -1,6 +1,6 @@
 /* ============================================================
    POUPAMAIS - CONTROLE FINANCEIRO PESSOAL INTELIGENTE
-   Armazenamento 100% isolado por usuário, Open Finance e PWA
+   Armazenamento 100% isolado por usuário e PWA
    ============================================================ */
 
 // Prefixo e Chaves do LocalStorage
@@ -11,26 +11,12 @@ const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
 // Estado Global da Aplicação
 let transacoes = [];
 let metas = [];
-let contasBancarias = [];
 let limiteGastosMensal = 3800;
 let mesSelecionado = "";
 let transacaoIdParaExcluir = null;
 let metaIdParaExcluir = null;
 let usuarioLogado = null;
 let recuperacaoAtiva = null;
-
-// Configuração Visual dos Bancos (Open Finance)
-const BANCOS_CONFIG = {
-  "Nubank": { cor: "#820ad1", icone: "💜" },
-  "Banco do Brasil": { cor: "#003882", icone: "💛" },
-  "Itaú": { cor: "#ec7000", icone: "🧡" },
-  "Bradesco": { cor: "#cc092f", icone: "❤️" },
-  "Santander": { cor: "#e60000", icone: "🔴" },
-  "Caixa Econômica": { cor: "#005ca9", icone: "🔵" },
-  "Inter": { cor: "#ff7a00", icone: "🟠" },
-  "C6 Bank": { cor: "#242424", icone: "⚫" },
-  "Outro": { cor: "#059669", icone: "🏛️" }
-};
 
 // Instâncias dos Gráficos (Chart.js)
 let chartCategoriasInstancia = null;
@@ -83,12 +69,10 @@ function carregarDadosStorage() {
   const chaveTransacoes = obterChaveStorage("transacoes");
   const chaveMetas = obterChaveStorage("metas");
   const chaveLimite = obterChaveStorage("limite");
-  const chaveBancos = obterChaveStorage("bancos");
 
   const salvasTransacoes = localStorage.getItem(chaveTransacoes);
   const salvasMetas = localStorage.getItem(chaveMetas);
   const salvoLimite = localStorage.getItem(chaveLimite);
-  const salvosBancos = localStorage.getItem(chaveBancos);
 
   limiteGastosMensal = salvoLimite ? parseFloat(salvoLimite) : 3800;
 
@@ -103,12 +87,6 @@ function carregarDadosStorage() {
   } catch (e) {
     metas = [];
   }
-
-  try {
-    contasBancarias = salvosBancos ? JSON.parse(salvosBancos) : [];
-  } catch (e) {
-    contasBancarias = [];
-  }
 }
 
 function salvarTransacoesStorage() {
@@ -121,10 +99,6 @@ function salvarMetasStorage() {
 
 function salvarLimiteStorage() {
   localStorage.setItem(obterChaveStorage("limite"), limiteGastosMensal.toString());
-}
-
-function salvarContasBancariasStorage() {
-  localStorage.setItem(obterChaveStorage("bancos"), JSON.stringify(contasBancarias));
 }
 
 /* ============================================================
@@ -193,8 +167,6 @@ function atualizarTodaAplicacao() {
   renderizarGraficoComparativo();
   renderizarDashboardRecentes();
   renderizarDashboardMetas();
-  renderizarContasBancarias();
-  popularSelectContasBancariasModal();
   renderizarMetas();
   renderizarRelatorios();
   renderizarDicas();
@@ -661,10 +633,6 @@ function abrirModalTransacao(tipoPadrao = "despesa") {
   document.getElementById("modalTransacaoTitulo").textContent = "Nova Movimentação";
   document.getElementById("btnSalvarTransacao").textContent = "Salvar Lançamento";
 
-  popularSelectContasBancariasModal();
-  const selectBanco = document.getElementById("transacaoContaBancaria");
-  if (selectBanco) selectBanco.value = "";
-
   if (tipoPadrao === "receita") {
     document.getElementById("tipoReceita").checked = true;
   } else {
@@ -693,7 +661,6 @@ function salvarTransacao(event) {
   const valor = parseFloat(document.getElementById("transacaoValor").value);
   const data = document.getElementById("transacaoData").value;
   const categoria = document.getElementById("transacaoCategoria").value;
-  const contaBancariaId = document.getElementById("transacaoContaBancaria") ? document.getElementById("transacaoContaBancaria").value : "";
 
   let valido = true;
   limparErrosModalTransacao();
@@ -718,7 +685,7 @@ function salvarTransacao(event) {
   if (id) {
     const index = transacoes.findIndex((t) => t.id === id);
     if (index !== -1) {
-      transacoes[index] = { id, tipo, descricao, valor, data, categoria, contaBancariaId };
+      transacoes[index] = { id, tipo, descricao, valor, data, categoria };
       mostrarToast("Movimentação atualizada com sucesso!", "success");
     }
   } else {
@@ -728,24 +695,10 @@ function salvarTransacao(event) {
       descricao,
       valor,
       data,
-      categoria,
-      contaBancariaId
+      categoria
     };
     transacoes.unshift(nova);
     mostrarToast("Movimentação cadastrada com sucesso!", "success");
-
-    // Se vinculada a uma conta bancária, atualiza o saldo do banco
-    if (contaBancariaId) {
-      const b = contasBancarias.find((x) => x.id === contaBancariaId);
-      if (b) {
-        if (tipo === "receita") {
-          b.saldo += valor;
-        } else {
-          b.saldo -= valor;
-        }
-        salvarContasBancariasStorage();
-      }
-    }
 
     // Dispara Notificação Chamativa (Entrada ou Saída de Dinheiro)
     if (tipo === "receita") {
@@ -772,14 +725,10 @@ function editarTransacao(id) {
   const t = transacoes.find((item) => item.id === id);
   if (!t) return;
 
-  popularSelectContasBancariasModal();
   document.getElementById("transacaoId").value = t.id;
   document.getElementById("transacaoDescricao").value = t.descricao;
   document.getElementById("transacaoValor").value = t.valor;
   document.getElementById("transacaoData").value = t.data;
-  if (document.getElementById("transacaoContaBancaria")) {
-    document.getElementById("transacaoContaBancaria").value = t.contaBancariaId || "";
-  }
 
   if (t.tipo === "receita") {
     document.getElementById("tipoReceita").checked = true;
@@ -1403,15 +1352,6 @@ function inicializarAutenticacao() {
       }
     });
   }
-
-  const modalBanco = document.getElementById("modalVincularBanco");
-  if (modalBanco) {
-    modalBanco.addEventListener("click", (e) => {
-      if (e.target === modalBanco) {
-        fecharModalVincularBanco();
-      }
-    });
-  }
 }
 
 function atualizarInterfaceUsuario() {
@@ -1817,169 +1757,6 @@ function executarRecuperacaoConta(event) {
   alternarAbaAuth("login");
   const loginEmail = document.getElementById("loginEmail");
   if (loginEmail) loginEmail.value = email;
-}
-
-/* ============================================================
-   15. CONTAS BANCÁRIAS (OPEN FINANCE)
-   ============================================================ */
-
-function renderizarContasBancarias() {
-  const container = document.getElementById("gridContasBancarias");
-  if (!container) return;
-  container.innerHTML = "";
-
-  if (contasBancarias.length === 0) {
-    container.innerHTML = `
-      <div class="bank-empty-state" style="grid-column: 1 / -1;">
-        <p style="font-size: 1.05rem; font-weight: 700; margin-bottom: 6px;">Nenhuma conta bancária vinculada.</p>
-        <p style="font-size: 0.88rem; margin-bottom: 16px;">Conecte seus bancos (Nubank, Itaú, Bradesco, etc.) para sincronizar saldos e movimentações.</p>
-        <button class="btn btn-primary btn-sm" onclick="abrirModalVincularBanco()">
-          <span class="icon">+</span> Conectar Meu Primeiro Banco
-        </button>
-      </div>
-    `;
-    return;
-  }
-
-  contasBancarias.forEach((b) => {
-    const config = BANCOS_CONFIG[b.instituicao] || BANCOS_CONFIG["Outro"];
-    const card = document.createElement("div");
-    card.className = "bank-card";
-    card.style.background = `linear-gradient(135deg, ${config.cor}, #0f172a)`;
-
-    card.innerHTML = `
-      <div class="bank-card-header">
-        <div class="bank-card-name">
-          <span>${config.icone}</span>
-          <span>${escapeHtml(b.instituicao)}</span>
-        </div>
-        <span class="bank-card-badge">🟢 Open Finance</span>
-      </div>
-      <div class="bank-card-middle">
-        <div class="bank-card-type">${escapeHtml(b.tipoConta)}</div>
-        <div class="bank-card-balance">${formatarMoeda(b.saldo)}</div>
-      </div>
-      <div class="bank-card-footer">
-        <span>Ag: ${escapeHtml(b.agencia || "0001")} • Conta/Pix: ${escapeHtml(b.conta)}</span>
-        <button class="bank-card-btn-delete" onclick="solicitarExclusaoBanco('${b.id}')" title="Desconectar banco">✕ Desconectar</button>
-      </div>
-    `;
-    container.appendChild(card);
-  });
-}
-
-function popularSelectContasBancariasModal() {
-  const select = document.getElementById("transacaoContaBancaria");
-  if (!select) return;
-  select.innerHTML = '<option value="">Nenhuma (Dinheiro em Espécie / Carteira)</option>';
-  contasBancarias.forEach((b) => {
-    const opt = document.createElement("option");
-    opt.value = b.id;
-    opt.textContent = `${b.instituicao} (${b.tipoConta}) - Saldo: ${formatarMoeda(b.saldo)}`;
-    select.appendChild(opt);
-  });
-}
-
-function abrirModalVincularBanco(bancoId = null) {
-  const modal = document.getElementById("modalVincularBanco");
-  const form = document.getElementById("formVincularBanco");
-  if (form) form.reset();
-
-  const erroInst = document.getElementById("erroBancoInstituicao");
-  const erroSaldo = document.getElementById("erroBancoSaldo");
-  const erroConta = document.getElementById("erroBancoConta");
-  if (erroInst) erroInst.textContent = "";
-  if (erroSaldo) erroSaldo.textContent = "";
-  if (erroConta) erroConta.textContent = "";
-
-  document.getElementById("bancoId").value = bancoId || "";
-
-  if (modal) modal.classList.add("show");
-}
-
-function fecharModalVincularBanco() {
-  const modal = document.getElementById("modalVincularBanco");
-  if (modal) modal.classList.remove("show");
-}
-
-function salvarContaBancaria(event) {
-  event.preventDefault();
-
-  const id = document.getElementById("bancoId").value;
-  const instituicao = document.getElementById("bancoInstituicao").value;
-  const tipoConta = document.getElementById("bancoTipoConta").value;
-  const saldoInicial = parseFloat(document.getElementById("bancoSaldoInicial").value);
-  const agencia = document.getElementById("bancoAgencia").value.trim();
-  const conta = document.getElementById("bancoConta").value.trim();
-
-  let valido = true;
-  if (!instituicao) {
-    document.getElementById("erroBancoInstituicao").textContent = "Selecione a instituição financeira.";
-    valido = false;
-  }
-  if (isNaN(saldoInicial)) {
-    document.getElementById("erroBancoSaldo").textContent = "Informe um saldo válido.";
-    valido = false;
-  }
-  if (!conta || conta.length < 2) {
-    document.getElementById("erroBancoConta").textContent = "Informe o número da conta ou chave Pix.";
-    valido = false;
-  }
-
-  if (!valido) return;
-
-  if (id) {
-    const idx = contasBancarias.findIndex((b) => b.id === id);
-    if (idx !== -1) {
-      contasBancarias[idx].instituicao = instituicao;
-      contasBancarias[idx].tipoConta = tipoConta;
-      contasBancarias[idx].saldo = saldoInicial;
-      contasBancarias[idx].agencia = agencia;
-      contasBancarias[idx].conta = conta;
-      mostrarToast("Conta bancária atualizada!", "success");
-    }
-  } else {
-    const nova = {
-      id: "bnk_" + Date.now(),
-      instituicao,
-      tipoConta,
-      saldo: saldoInicial,
-      agencia: agencia || "0001",
-      conta,
-      conectadoEm: new Date().toISOString()
-    };
-    contasBancarias.push(nova);
-    mostrarToast(`Conta do ${instituicao} vinculada com sucesso!`, "success");
-
-    if (saldoInicial > 0) {
-      dispararNotificacaoChamativa("deposito", {
-        valor: saldoInicial,
-        descricao: `Conexão Open Finance: ${instituicao}`
-      });
-    }
-  }
-
-  salvarContasBancariasStorage();
-  fecharModalVincularBanco();
-  atualizarTodaAplicacao();
-}
-
-function solicitarExclusaoBanco(id) {
-  const b = contasBancarias.find((x) => x.id === id);
-  if (!b) return;
-
-  document.getElementById("confirmTitulo").textContent = "Desconectar Conta Bancária";
-  document.getElementById("confirmMensagem").textContent = `Deseja realmente desconectar a conta do ${b.instituicao} (${b.conta})?`;
-
-  document.getElementById("btnConfirmarAcao").onclick = () => {
-    contasBancarias = contasBancarias.filter((x) => x.id !== id);
-    salvarContasBancariasStorage();
-    atualizarTodaAplicacao();
-    fecharConfirmacao();
-    mostrarToast("Conta bancária desconectada.", "info");
-  };
-
-  document.getElementById("modalConfirmacao").classList.add("show");
 }
 
 /* ============================================================

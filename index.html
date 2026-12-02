@@ -202,22 +202,6 @@
           </div>
         </div>
 
-        <!-- Seção de Contas Bancárias & Open Finance -->
-        <div class="card bank-accounts-card">
-          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div>
-              <h3>🏦 Minhas Contas Bancárias & Open Finance</h3>
-              <span class="card-subtitle">Contas conectadas com saldo sincronizado em tempo real</span>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="abrirModalVincularBanco()">
-              <span class="icon">+</span> Conectar Banco
-            </button>
-          </div>
-          <div id="gridContasBancarias" class="bank-accounts-grid">
-            <!-- Preenchido dinamicamente pelo JavaScript -->
-          </div>
-        </div>
-
         <!-- Seção Inferior: Últimos Lançamentos Rápidos + Metas Rápidas -->
         <div class="dashboard-split-grid">
           <!-- Últimas Transações -->
@@ -528,13 +512,6 @@
           </select>
         </div>
 
-        <div class="form-group">
-          <label for="transacaoContaBancaria">Vincular a uma Conta Bancária (Opcional)</label>
-          <select id="transacaoContaBancaria">
-            <option value="">Nenhuma (Dinheiro em Espécie / Carteira)</option>
-          </select>
-        </div>
-
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick="fecharModalTransacao()">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="btnSalvarTransacao">Salvar Lançamento</button>
@@ -813,81 +790,6 @@
           </button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       MODAL 7: VINCULAR CONTA BANCÁRIA (OPEN FINANCE)
-       ============================================================ -->
-  <div id="modalVincularBanco" class="modal-backdrop">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 id="modalBancoTitulo">🏦 Conectar Conta Bancária (Open Finance)</h3>
-        <button class="modal-close" onclick="fecharModalVincularBanco()">&times;</button>
-      </div>
-
-      <form id="formVincularBanco" onsubmit="salvarContaBancaria(event)">
-        <input type="hidden" id="bancoId">
-
-        <div class="form-group">
-          <label for="bancoInstituicao">Instituição Financeira (Banco) <span class="required">*</span></label>
-          <select id="bancoInstituicao" required>
-            <option value="">Selecione o banco...</option>
-            <option value="Nubank" data-cor="#820ad1">💜 Nubank</option>
-            <option value="Banco do Brasil" data-cor="#003882">💛 Banco do Brasil</option>
-            <option value="Itaú" data-cor="#ec7000">🧡 Itaú Unibanco</option>
-            <option value="Bradesco" data-cor="#cc092f">❤️ Bradesco</option>
-            <option value="Santander" data-cor="#e60000">🔴 Santander</option>
-            <option value="Caixa Econômica" data-cor="#005ca9">🔵 Caixa Econômica Federal</option>
-            <option value="Inter" data-cor="#ff7a00">🟠 Banco Inter</option>
-            <option value="C6 Bank" data-cor="#242424">⚫ C6 Bank</option>
-            <option value="Outro" data-cor="#059669">🏛️ Outro Banco / Cooperativa</option>
-          </select>
-          <span class="input-error-msg" id="erroBancoInstituicao"></span>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="bancoTipoConta">Tipo de Conta <span class="required">*</span></label>
-            <select id="bancoTipoConta" required>
-              <option value="Conta Corrente">Conta Corrente</option>
-              <option value="Conta Poupança">Conta Poupança</option>
-              <option value="Conta Salário">Conta Salário</option>
-              <option value="Conta Investimentos">Conta Investimentos</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="bancoSaldoInicial">Saldo Atual em Conta (R$) <span class="required">*</span></label>
-            <input type="number" id="bancoSaldoInicial" step="0.01" placeholder="Ex: 2500.00" required>
-            <span class="input-error-msg" id="erroBancoSaldo"></span>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="bancoAgencia">Agência (Opcional)</label>
-            <input type="text" id="bancoAgencia" placeholder="Ex: 0001" maxlength="8">
-          </div>
-
-          <div class="form-group">
-            <label for="bancoConta">Número da Conta ou Chave Pix <span class="required">*</span></label>
-            <input type="text" id="bancoConta" placeholder="Ex: 12345-6 ou pix@email.com" required>
-            <span class="input-error-msg" id="erroBancoConta"></span>
-          </div>
-        </div>
-
-        <div class="open-finance-badge">
-          <span>🔒 Conexão Criptografada e Segura (Simulação Open Finance Pessoal)</span>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="fecharModalVincularBanco()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" id="btnSalvarBanco">Vincular Conta</button>
-        </div>
-      </form>
-    </div>
-  </div>
     </div>
   </div>
 
