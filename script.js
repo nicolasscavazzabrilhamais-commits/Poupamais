@@ -2507,12 +2507,14 @@ function renderizarSecaoPro() {
     const renova = assinaturaPro.renovaEm ? formatarDataBR(assinaturaPro.renovaEm.split("T")[0]) : "--/--/----";
     const metodo = assinaturaPro.metodoPagamento || "Pix";
 
-    const valorPago = assinaturaPro.valorMensal ? formatarMoeda(assinaturaPro.valorMensal) : "R$ 9,99";
+    const valorPago = assinaturaPro.valorMensal === 0
+      ? "Acesso VIP por Código"
+      : `${assinaturaPro.valorMensal ? formatarMoeda(assinaturaPro.valorMensal) : "R$ 9,99"}/mês`;
     banner.classList.add("ativo");
     banner.innerHTML = `
       <div>
         <h2 style="margin-bottom: 4px;">👑 Assinatura PoupaMais PRO Ativa!</h2>
-        <p>Você possui acesso total a todos os benefícios VIP (${valorPago}/mês).</p>
+        <p>Você possui acesso total a todos os benefícios VIP (${valorPago}).</p>
         <span style="font-size: 0.82rem; display: inline-block; margin-top: 6px;">
           Ativado em: <strong>${inicio}</strong> • Próxima renovação: <strong>${renova}</strong> • Pagamento via: <strong>${escapeHtml(metodo)}</strong>
         </span>
@@ -2983,9 +2985,20 @@ function validarEAtivarCodigoPro(event) {
   }
 }
 
+const CODIGOS_PRO_VIP = ["PMPRO-VIP-2026"];
+
 function resgatarCodigoPro(codigoDigitado) {
+  const codigoLimpo = codigoDigitado.trim().toUpperCase();
+
+  // Código VIP especial do proprietário
+  if (CODIGOS_PRO_VIP.includes(codigoLimpo)) {
+    document.getElementById("painelPagCodigo")?.reset();
+    confirmarPagamentoPro(`Código VIP (${codigoLimpo})`, 0);
+    return true;
+  }
+
   const codigos = obterCodigosProSalvos();
-  const registro = codigos.find((c) => c.codigo.toUpperCase() === codigoDigitado.toUpperCase());
+  const registro = codigos.find((c) => c.codigo.toUpperCase() === codigoLimpo);
 
   if (!registro || registro.usado) {
     return false;
@@ -3063,11 +3076,14 @@ function confirmarPagamentoPro(metodoPagamento, valorCobrado = PRECO_PRO_MENSAL)
   fecharModalPagamentoPro();
   atualizarTodaAplicacao();
 
-  mostrarToast(`🎉 Pagamento de ${formatarMoeda(valorCobrado)} confirmado! Você agora é PoupaMais PRO!`, "success");
+  const msgToast = valorCobrado === 0
+    ? "🎉 Código VIP ativado! Você agora é PoupaMais PRO!"
+    : `🎉 Pagamento de ${formatarMoeda(valorCobrado)} confirmado! Você agora é PoupaMais PRO!`;
+  mostrarToast(msgToast, "success");
   dispararNotificacaoChamativa("deposito", {
     tituloPersonalizado: "👑 BEM-VINDO AO POUPAMAIS PRO!",
-    valor: valorCobrado,
-    descricaoPersonalizada: "Assinatura mensal ativada! Metas ilimitadas, Tema Escuro VIP, Exportação CSV/PDF, Simulador CDI e Dicas VIP desbloqueados."
+    valor: valorCobrado > 0 ? valorCobrado : undefined,
+    descricaoPersonalizada: "Modo PRO ativado! Metas ilimitadas, Tema Escuro VIP, Exportação CSV/PDF, Simulador de Riqueza e Dicas VIP desbloqueados."
   });
 }
 
