@@ -38,6 +38,11 @@
       </div>
 
       <div class="topbar-actions">
+        <!-- Indicador de Plano (Modo Grátis / Modo PRO) -->
+        <button id="btnModoGratisBadge" class="btn btn-free-mode" onclick="navegarPara('pro')" title="Você está no Modo Grátis. Clique para ver os planos">
+          🆓 Modo Grátis
+        </button>
+
         <!-- Botão Plano Pago PoupaMais PRO -->
         <button id="btnAssinarPro" class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()" title="Assinar PoupaMais PRO por R$ 10,00/mês">
           👑 <span id="txtBtnAssinarPro">Seja PRO (R$ 10/mês)</span>
@@ -69,6 +74,7 @@
               <span class="user-hello">Olá,</span>
               <div style="display: flex; align-items: center; gap: 6px;">
                 <strong class="user-name" id="userGreetingName">Usuário</strong>
+                <span id="badgeUsuarioGratis" class="badge-free-mini">🆓 Grátis</span>
                 <span id="badgeUsuarioPro" class="badge-pro-mini" style="display: none;">👑 PRO</span>
               </div>
             </div>
@@ -118,7 +124,7 @@
       </button>
       <button class="nav-item nav-item-pro" onclick="navegarPara('pro')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-        Plano PRO
+        Planos (Grátis / PRO)
       </button>
     </nav>
 
@@ -491,28 +497,30 @@
         <!-- Comparativo de Planos -->
         <div class="pricing-grid">
           <!-- Plano Gratuito -->
-          <div class="card pricing-card">
+          <div class="card pricing-card pricing-card-free" id="cardPlanoGratis">
             <div class="pricing-header">
-              <span class="pricing-badge free">Plano Básico</span>
+              <span class="pricing-badge free">🆓 Modo Grátis</span>
               <h3>PoupaMais Gratuito</h3>
               <div class="pricing-price">
                 <span class="price-currency">R$</span>
                 <span class="price-amount">0</span>
-                <span class="price-period">/mês</span>
+                <span class="price-cents">,00</span>
+                <span class="price-period">/mês • Para sempre</span>
               </div>
-              <p class="pricing-desc">Ideal para começar a organizar suas finanças pessoais do zero.</p>
+              <p class="pricing-desc">Use os recursos essenciais gratuitamente, sem pagar nada.</p>
             </div>
             <ul class="pricing-features">
               <li>✅ Controle completo de receitas e despesas</li>
-              <li>✅ Gráficos interativos do mês atual</li>
+              <li>✅ Gráficos interativos e saldo em tempo real</li>
+              <li>✅ Histórico completo com busca e filtros</li>
               <li>✅ Até <strong>2 metas financeiras</strong> ativas</li>
-              <li>✅ Lembrete de dívidas e notificações na tela</li>
+              <li>✅ Lembrete de dívidas, notificações e PWA instalável</li>
               <li class="feature-locked">❌ Exportação de extrato para Excel/CSV</li>
               <li class="feature-locked">❌ Simulador de riqueza futura (6m, 1a, 2a)</li>
               <li class="feature-locked">❌ Dicas VIP de investimentos e quitação</li>
             </ul>
-            <button id="btnPlanoGratisStatus" class="btn btn-outline-dark btn-block" disabled>
-              Seu Plano Base
+            <button id="btnPlanoGratisStatus" class="btn btn-success btn-block" onclick="usarModoGratis()">
+              ✅ Usar Modo Grátis (R$ 0,00)
             </button>
           </div>
 
@@ -982,6 +990,12 @@
           </button>
         </div>
       </form>
+
+      <div style="text-align: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-light);">
+        <button type="button" class="btn-text" onclick="continuarNoModoGratis()" style="color: var(--text-muted); font-size: 0.84rem;">
+          🆓 Prefiro continuar usando no Modo Grátis (R$ 0,00/mês)
+        </button>
+      </div>
     </div>
   </div>
 

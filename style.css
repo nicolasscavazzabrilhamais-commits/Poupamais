@@ -2109,3 +2109,31 @@ body {
   border: 2px solid #f59e0b;
   background: linear-gradient(135deg, #ffffff, #fffbeb);
 }
+
+/* Modo Grátis (R$ 0,00) */
+.btn-free-mode {
+  background-color: var(--primary-light);
+  border: 1px solid #a7f3d0;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.btn-free-mode:hover {
+  background-color: #d1fae5;
+  border-color: var(--primary);
+}
+
+.badge-free-mini {
+  background-color: var(--primary-light);
+  color: var(--primary);
+  border: 1px solid #a7f3d0;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 12px;
+}
+
+.pricing-card-free {
+  border: 2px solid var(--primary);
+}

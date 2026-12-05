@@ -1460,8 +1460,12 @@ function atualizarInterfaceUsuario() {
     if (userGreetingName) userGreetingName.textContent = primeiroNome;
 
     const badgePro = document.getElementById("badgeUsuarioPro");
+    const badgeGratis = document.getElementById("badgeUsuarioGratis");
     if (badgePro) {
       badgePro.style.display = usuarioEhPro() ? "inline-block" : "none";
+    }
+    if (badgeGratis) {
+      badgeGratis.style.display = usuarioEhPro() ? "none" : "inline-block";
     }
   } else {
     btnAbrirAuth.style.display = "inline-flex";
@@ -2310,6 +2314,11 @@ function inicializarModoPago() {
 function atualizarInterfacePro() {
   const isPro = usuarioEhPro();
 
+  const btnModoGratis = document.getElementById("btnModoGratisBadge");
+  if (btnModoGratis) {
+    btnModoGratis.style.display = isPro ? "none" : "inline-flex";
+  }
+
   const btnPro = document.getElementById("btnAssinarPro");
   const txtPro = document.getElementById("txtBtnAssinarPro");
   if (btnPro && txtPro) {
@@ -2327,8 +2336,12 @@ function atualizarInterfacePro() {
   }
 
   const badgeUser = document.getElementById("badgeUsuarioPro");
+  const badgeGratis = document.getElementById("badgeUsuarioGratis");
   if (badgeUser) {
     badgeUser.style.display = isPro && usuarioLogado ? "inline-block" : "none";
+  }
+  if (badgeGratis) {
+    badgeGratis.style.display = !isPro && usuarioLogado ? "inline-block" : "none";
   }
 }
 
@@ -2336,9 +2349,14 @@ function renderizarSecaoPro() {
   const banner = document.getElementById("bannerStatusAssinatura");
   const btnPlanoAcao = document.getElementById("btnPlanoProAcao");
   const btnPlanoGratis = document.getElementById("btnPlanoGratisStatus");
+  const cardGratis = document.getElementById("cardPlanoGratis");
   if (!banner) return;
 
   const isPro = usuarioEhPro();
+
+  if (cardGratis) {
+    cardGratis.style.borderColor = isPro ? "var(--border)" : "var(--primary)";
+  }
 
   if (isPro) {
     const inicio = assinaturaPro.inicioEm ? formatarDataBR(assinaturaPro.inicioEm.split("T")[0]) : "--/--/----";
@@ -2356,7 +2374,7 @@ function renderizarSecaoPro() {
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <button class="btn btn-outline-danger btn-sm" onclick="solicitarCancelamentoPro()">
-          Cancelar Assinatura
+          Voltar para o Modo Grátis
         </button>
       </div>
     `;
@@ -2366,17 +2384,20 @@ function renderizarSecaoPro() {
       btnPlanoAcao.disabled = true;
     }
     if (btnPlanoGratis) {
-      btnPlanoGratis.textContent = "Plano Base";
+      btnPlanoGratis.textContent = "🆓 Voltar para o Modo Grátis (R$ 0,00)";
+      btnPlanoGratis.className = "btn btn-outline-dark btn-block";
+      btnPlanoGratis.disabled = false;
+      btnPlanoGratis.onclick = () => solicitarCancelamentoPro();
     }
   } else {
     banner.classList.remove("ativo");
     banner.innerHTML = `
       <div>
-        <h2 style="margin-bottom: 4px;">🌟 Evolua para o PoupaMais PRO</h2>
-        <p>Pague apenas <strong>R$ 10,00 por mês</strong> e desbloqueie metas ilimitadas, exportação em Excel/CSV, projeção de riqueza futura e dicas VIP.</p>
+        <h2 style="margin-bottom: 4px;">🆓 Você está no Modo Grátis do PoupaMais</h2>
+        <p>Use gratuitamente os recursos essenciais para sempre ou evolua para o <strong>PoupaMais PRO por R$ 10,00/mês</strong> para liberar metas ilimitadas, exportação CSV, projeção futura e dicas VIP.</p>
       </div>
       <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
-        👑 Assinar Agora — R$ 10,00/mês
+        👑 Assinar PRO — R$ 10,00/mês
       </button>
     `;
 
@@ -2386,9 +2407,26 @@ function renderizarSecaoPro() {
       btnPlanoAcao.onclick = () => abrirModalPagamentoPro();
     }
     if (btnPlanoGratis) {
-      btnPlanoGratis.textContent = "✅ Seu Plano Atual";
+      btnPlanoGratis.textContent = "✅ Modo Grátis Ativo — Ir para o Dashboard";
+      btnPlanoGratis.className = "btn btn-success btn-block";
+      btnPlanoGratis.disabled = false;
+      btnPlanoGratis.onclick = () => usarModoGratis();
     }
   }
+}
+
+function usarModoGratis() {
+  if (usuarioEhPro()) {
+    solicitarCancelamentoPro();
+    return;
+  }
+  navegarPara("dashboard");
+  mostrarToast("Você está usando o Modo Grátis (R$ 0,00/mês) do PoupaMais!", "success");
+}
+
+function continuarNoModoGratis() {
+  fecharModalPagamentoPro();
+  mostrarToast("Continuando no Modo Grátis (R$ 0,00/mês)!", "info");
 }
 
 function renderizarProjecaoPro(receitasMes, despesasMes) {
