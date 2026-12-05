@@ -23,6 +23,7 @@ let transacaoIdParaExcluir = null;
 let metaIdParaExcluir = null;
 let usuarioLogado = null;
 let assinaturaPro = null;
+let temaEscuroVip = false;
 let recuperacaoAtiva = null;
 let codigoProGeradoAtual = "";
 
@@ -108,6 +109,9 @@ function carregarDadosStorage() {
   } catch (e) {
     assinaturaPro = null;
   }
+
+  const salvoTema = localStorage.getItem(obterChaveStorage("tema_vip"));
+  temaEscuroVip = usuarioEhPro() && salvoTema === "1";
 }
 
 function salvarTransacoesStorage() {
@@ -2292,6 +2296,22 @@ function inicializarModoPago() {
     });
   }
 
+  const modalOferta = document.getElementById("modalOfertaSpotify");
+  if (modalOferta) {
+    modalOferta.addEventListener("click", (e) => {
+      if (e.target === modalOferta) {
+        continuarComGratisDaOferta();
+      }
+    });
+  }
+
+  // Exibe oferta de boas-vindas estilo Spotify (Free vs Pago) se ainda não escolheu nesta sessão
+  if (!usuarioEhPro() && !sessionStorage.getItem("poupamais_oferta_vista")) {
+    setTimeout(() => {
+      abrirModalOfertaSpotify();
+    }, 1100);
+  }
+
   // Máscara automática para número do cartão
   const cardNumero = document.getElementById("cardNumero");
   if (cardNumero) {
@@ -2346,6 +2366,30 @@ function atualizarInterfacePro() {
   }
   if (badgeGratis) {
     badgeGratis.style.display = !isPro && usuarioLogado ? "inline-block" : "none";
+  }
+
+  // Banner promocional estilo Spotify (aparece apenas no Modo Grátis, some no Modo Pago)
+  const bannerOferta = document.getElementById("bannerOfertaDashboard");
+  if (bannerOferta) {
+    bannerOferta.style.display = isPro ? "none" : "flex";
+  }
+
+  // Tema Escuro VIP (exclusivo Modo Pago)
+  const usarDark = isPro && temaEscuroVip;
+  document.body.classList.toggle("tema-vip-escuro", usarDark);
+  const txtTema = document.getElementById("txtBtnTemaVip");
+  const btnTema = document.getElementById("btnTemaDarkPro");
+  if (txtTema && btnTema) {
+    if (!isPro) {
+      txtTema.textContent = "Tema VIP 🔒";
+      btnTema.title = "Tema Escuro VIP (Exclusivo Modo Pago R$ 10/mês)";
+    } else if (usarDark) {
+      txtTema.textContent = "Tema Claro";
+      btnTema.title = "Alternar para Tema Claro";
+    } else {
+      txtTema.textContent = "Tema Escuro VIP";
+      btnTema.title = "Ativar Tema Escuro VIP estilo Spotify";
+    }
   }
 }
 
@@ -2877,15 +2921,71 @@ function confirmarPagamentoPro(metodoPagamento) {
 
 function solicitarCancelamentoPro() {
   document.getElementById("confirmTitulo").textContent = "Cancelar Assinatura PoupaMais PRO";
-  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 10,00/mês? Você perderá o acesso à exportação CSV, projeção futura, dicas VIP e criação de metas ilimitadas.";
+  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 10,00/mês? Você perderá o acesso à exportação CSV/PDF, Tema Escuro VIP, projeção futura, dicas VIP e criação de metas ilimitadas.";
 
   document.getElementById("btnConfirmarAcao").onclick = () => {
     assinaturaPro = null;
+    temaEscuroVip = false;
     localStorage.removeItem(obterChaveStorage("assinatura"));
+    localStorage.removeItem(obterChaveStorage("tema_vip"));
     atualizarTodaAplicacao();
     fecharConfirmacao();
-    mostrarToast("Assinatura PoupaMais PRO cancelada. Você voltou ao plano gratuito.", "info");
+    mostrarToast("Assinatura PoupaMais PRO cancelada. Você voltou ao Modo Grátis.", "info");
   };
 
   document.getElementById("modalConfirmacao").classList.add("show");
+}
+
+// Oferta Estilo Spotify (Modo Grátis vs Modo Pago)
+function abrirModalOfertaSpotify() {
+  const modal = document.getElementById("modalOfertaSpotify");
+  if (modal) modal.classList.add("show");
+}
+
+function fecharModalOfertaSpotify() {
+  const modal = document.getElementById("modalOfertaSpotify");
+  if (modal) modal.classList.remove("show");
+}
+
+function continuarComGratisDaOferta() {
+  sessionStorage.setItem("poupamais_oferta_vista", "1");
+  fecharModalOfertaSpotify();
+  mostrarToast("🎧 Você escolheu o Modo Grátis (R$ 0/mês). Aproveite o PoupaMais!", "info");
+}
+
+function aceitarOfertaModoPago() {
+  sessionStorage.setItem("poupamais_oferta_vista", "1");
+  fecharModalOfertaSpotify();
+  abrirModalPagamentoPro("pix");
+}
+
+// Tema Escuro VIP (Exclusivo Modo Pago)
+function alternarTemaVip() {
+  if (!usuarioEhPro()) {
+    mostrarToast("🌙 Tema Escuro VIP é exclusivo do Modo Pago (R$ 10,00/mês)!", "warning");
+    abrirModalOfertaSpotify();
+    return;
+  }
+
+  temaEscuroVip = !temaEscuroVip;
+  localStorage.setItem(obterChaveStorage("tema_vip"), temaEscuroVip ? "1" : "0");
+  atualizarInterfacePro();
+  mostrarToast(
+    temaEscuroVip ? "🌙 Tema Escuro VIP estilo Spotify ativado!" : "☀️ Tema Claro ativado!",
+    "success"
+  );
+}
+
+// Relatório PDF / Impressão Limpa (Exclusivo Modo Pago)
+function imprimirRelatorioPDF() {
+  if (!usuarioEhPro()) {
+    mostrarToast("🖨️ Impressão e Relatório PDF são exclusivos do Modo Pago (R$ 10,00/mês)!", "warning");
+    abrirModalOfertaSpotify();
+    return;
+  }
+
+  navegarPara("historico");
+  setTimeout(() => {
+    window.print();
+  }, 200);
 }

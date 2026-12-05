@@ -40,6 +40,11 @@
       </div>
 
       <div class="topbar-actions">
+        <!-- Botão Tema Escuro VIP (Benefício Modo Pago estilo Spotify) -->
+        <button id="btnTemaDarkPro" class="btn btn-outline-dark btn-tema-vip" onclick="alternarTemaVip()" title="Tema Escuro VIP (Exclusivo Modo Pago)">
+          🌙 <span id="txtBtnTemaVip">Tema VIP</span>
+        </button>
+
         <!-- Indicador de Plano (Modo Grátis / Modo PRO) -->
         <button id="btnModoGratisBadge" class="btn btn-free-mode" onclick="navegarPara('pro')" title="Você está no Modo Grátis. Clique para ver os planos">
           🆓 Modo Grátis
@@ -138,6 +143,22 @@
            ======================================================== -->
       <section id="view-dashboard" class="view-section active">
         
+        <!-- Banner Estilo Spotify para Usuários do Modo Grátis (some no Modo Pago) -->
+        <div id="bannerOfertaDashboard" class="spotify-promo-banner" style="display: none;">
+          <div class="spotify-promo-left">
+            <span class="spotify-badge-free">🎧 MODO GRÁTIS</span>
+            <div>
+              <h4>Desbloqueie o PoupaMais Premium (Estilo Spotify)</h4>
+              <p>Tenha Metas Ilimitadas, Tema Escuro VIP, Exportação Excel/PDF, Simulador CDI e zero anúncios por <strong>R$ 10,00/mês</strong>.</p>
+            </div>
+          </div>
+          <div class="spotify-promo-actions">
+            <button class="btn btn-spotify-green btn-sm" onclick="abrirModalOfertaSpotify()">
+              👑 Ver Benefícios PRO
+            </button>
+          </div>
+        </div>
+
         <!-- Alerta de Limite de Orçamento Mensal -->
         <div id="bannerAlertaOrcamento" class="budget-alert-card" style="display: none;">
           <div class="alert-icon">⚠️</div>
@@ -262,6 +283,9 @@
             <div class="header-btns">
               <button class="btn btn-pro-outline btn-sm" onclick="exportarExtratoCSV()" title="Exportar movimentações para planilha Excel/CSV (Benefício PRO)">
                 📥 Exportar CSV <span class="pro-tag-inline">PRO</span>
+              </button>
+              <button class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF()" title="Gerar relatório PDF / Impressão limpa (Benefício PRO)">
+                🖨️ Salvar PDF <span class="pro-tag-inline">PRO</span>
               </button>
               <button class="btn btn-danger btn-sm" onclick="solicitarLimpezaTotal()" title="Apagar todas as entradas e saídas">
                 🗑️ Zerar Tudo
@@ -517,7 +541,9 @@
               <li>✅ Histórico completo com busca e filtros</li>
               <li>✅ Até <strong>2 metas financeiras</strong> ativas</li>
               <li>✅ Lembrete de dívidas, notificações e PWA instalável</li>
-              <li class="feature-locked">❌ Exportação de extrato para Excel/CSV</li>
+              <li class="feature-locked">❌ Exibe banners promocionais do plano pago</li>
+              <li class="feature-locked">❌ Tema Escuro VIP (Estilo Spotify)</li>
+              <li class="feature-locked">❌ Exportação Excel/CSV e Relatório em PDF</li>
               <li class="feature-locked">❌ Simulador de riqueza futura (6m, 1a, 2a)</li>
               <li class="feature-locked">❌ Dicas VIP de investimentos e quitação</li>
             </ul>
@@ -542,12 +568,13 @@
             </div>
             <ul class="pricing-features">
               <li>✅ Tudo do Plano Gratuito incluso</li>
+              <li>✅ <strong>Zero Banners / Popups Promocionais</strong> 🚫</li>
+              <li>✅ <strong>Tema Escuro VIP (Estilo Spotify)</strong> 🌙</li>
               <li>✅ <strong>Metas Financeiras Ilimitadas</strong> 🎯</li>
-              <li>✅ <strong>Exportação para Excel / CSV</strong> com 1 clique 📥</li>
-              <li>✅ <strong>Projeção de Patrimônio</strong> (6 meses, 1 e 2 anos) 📈</li>
+              <li>✅ <strong>Exportação Excel (CSV) + Relatório PDF</strong> 📥</li>
+              <li>✅ <strong>Projeção de Patrimônio 100% CDI</strong> (6m, 1a e 2a) 📈</li>
               <li>✅ <strong>Dicas VIP Exclusivas</strong> de economia e renda fixa 💡</li>
               <li>✅ <strong>Selo Dourado 👑 PRO</strong> no seu perfil</li>
-              <li>✅ <strong>Suporte e atualizações prioritárias</strong> ⚡</li>
             </ul>
             <button id="btnPlanoProAcao" class="btn btn-pro-gold btn-block" onclick="abrirModalPagamentoPro()">
               👑 Assinar PoupaMais PRO — R$ 10,00/mês
@@ -1046,6 +1073,63 @@
         <button type="button" class="btn-text" onclick="continuarNoModoGratis()" style="color: var(--text-muted); font-size: 0.84rem;">
           🆓 Prefiro continuar usando no Modo Grátis (R$ 0,00/mês)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 8: OFERTA BOAS-VINDAS ESTILO SPOTIFY (FREE VS PREMIUM)
+       ============================================================ -->
+  <div id="modalOfertaSpotify" class="modal-backdrop">
+    <div class="modal-dialog modal-spotify-offer">
+      <button class="modal-close spotify-close" onclick="continuarComGratisDaOferta()" title="Fechar">&times;</button>
+
+      <div class="spotify-offer-hero">
+        <span class="spotify-pill">👑 EXPERIÊNCIA PREMIUM</span>
+        <h2>Escolha seu plano no PoupaMais</h2>
+        <p>Use o <strong>Modo Grátis</strong> para sempre ou assine o <strong>Modo Pago (R$ 10,00/mês)</strong> e desbloqueie muito mais vantagens — igual ao modelo do Spotify.</p>
+      </div>
+
+      <div class="spotify-compare-grid">
+        <!-- Coluna Free -->
+        <div class="spotify-plan-col free-col">
+          <div class="col-head">
+            <span class="col-tag">🆓 GRÁTIS</span>
+            <h3>Modo Grátis</h3>
+            <div class="col-price">R$ 0,00<span>/mês</span></div>
+          </div>
+          <ul>
+            <li>✔ Receitas e Despesas</li>
+            <li>✔ Até 2 Metas Financeiras</li>
+            <li>✔ Lembretes de Dívidas</li>
+            <li class="muted">• Com avisos/banners de oferta</li>
+            <li class="muted">• Sem Tema Escuro VIP</li>
+            <li class="muted">• Sem Excel/PDF e Simulador</li>
+          </ul>
+          <button type="button" class="btn btn-spotify-outline btn-block" onclick="continuarComGratisDaOferta()">
+            🎧 Continuar no Grátis
+          </button>
+        </div>
+
+        <!-- Coluna Premium -->
+        <div class="spotify-plan-col pro-col">
+          <div class="col-head">
+            <span class="col-tag pro">👑 MODO PAGO</span>
+            <h3>PoupaMais Premium</h3>
+            <div class="col-price">R$ 10,00<span>/mês</span></div>
+          </div>
+          <ul>
+            <li>✅ <strong>Zero banners e zero anúncios</strong></li>
+            <li>✅ <strong>Tema Escuro VIP exclusivo</strong> 🌙</li>
+            <li>✅ <strong>Metas Financeiras Ilimitadas</strong> 🎯</li>
+            <li>✅ <strong>Exportar Excel (CSV) + Salvar PDF</strong> 📥</li>
+            <li>✅ <strong>Simulador de Riqueza (6m, 1a, 2a)</strong> 📈</li>
+            <li>✅ <strong>Dicas VIP + Selo Dourado PRO</strong> 💡</li>
+          </ul>
+          <button type="button" class="btn btn-spotify-green btn-block" onclick="aceitarOfertaModoPago()">
+            👑 Assinar Modo Pago (R$ 10/mês)
+          </button>
+        </div>
       </div>
     </div>
   </div>

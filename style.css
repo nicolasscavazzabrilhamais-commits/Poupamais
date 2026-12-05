@@ -2192,3 +2192,307 @@ body {
   color: #fbbf24;
   text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
 }
+
+/* ============================================================
+   18. MODELO ESTILO SPOTIFY (OFERTA FREE VS PREMIUM & TEMA VIP)
+   ============================================================ */
+
+/* Banner Promocional no Modo Grátis (some no Modo Pago) */
+.spotify-promo-banner {
+  background: linear-gradient(135deg, #121212, #191414);
+  border: 1px solid #1db954;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  box-shadow: 0 10px 24px -6px rgba(29, 185, 84, 0.25);
+}
+
+.spotify-promo-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.spotify-badge-free {
+  background-color: rgba(29, 185, 84, 0.16);
+  color: #1ed760;
+  border: 1px solid rgba(29, 185, 84, 0.45);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.spotify-promo-left h4 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.spotify-promo-left p {
+  font-size: 0.84rem;
+  color: #b3b3b3;
+  margin: 0;
+}
+
+.btn-spotify-green {
+  background-color: #1db954;
+  color: #000000;
+  border: none;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 10px 20px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-spotify-green:hover {
+  background-color: #1ed760;
+  color: #000000;
+  transform: scale(1.03);
+}
+
+.btn-spotify-outline {
+  background-color: transparent;
+  color: #ffffff;
+  border: 1px solid #727272;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 10px 18px;
+}
+
+.btn-spotify-outline:hover {
+  border-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Modal de Oferta Boas-vindas Estilo Spotify */
+.modal-spotify-offer {
+  max-width: 720px;
+  background: linear-gradient(180deg, #191414 0%, #121212 100%);
+  color: #ffffff;
+  border: 1px solid #282828;
+  padding: 28px;
+}
+
+.spotify-close {
+  color: #b3b3b3;
+  float: right;
+}
+
+.spotify-close:hover {
+  color: #ffffff;
+}
+
+.spotify-offer-hero {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.spotify-pill {
+  display: inline-block;
+  background: rgba(29, 185, 84, 0.18);
+  color: #1ed760;
+  border: 1px solid rgba(29, 185, 84, 0.45);
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+}
+
+.spotify-offer-hero h2 {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.spotify-offer-hero p {
+  font-size: 0.9rem;
+  color: #b3b3b3;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.spotify-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 680px) {
+  .spotify-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.spotify-plan-col {
+  background-color: #181818;
+  border: 1px solid #282828;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.spotify-plan-col.pro-col {
+  background: linear-gradient(160deg, #1e293b 0%, #121212 100%);
+  border: 2px solid #1db954;
+  box-shadow: 0 0 28px rgba(29, 185, 84, 0.22);
+}
+
+.spotify-plan-col .col-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: #282828;
+  color: #b3b3b3;
+  margin-bottom: 8px;
+}
+
+.spotify-plan-col .col-tag.pro {
+  background-color: #1db954;
+  color: #000000;
+}
+
+.spotify-plan-col h3 {
+  font-size: 1.15rem;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.spotify-plan-col .col-price {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.spotify-plan-col .col-price span {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+  font-weight: 500;
+}
+
+.spotify-plan-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #e5e7eb;
+  margin-bottom: 18px;
+}
+
+.spotify-plan-col ul li.muted {
+  color: #737373;
+}
+
+/* Tema Escuro VIP (Exclusivo Modo Pago estilo Spotify) */
+.btn-tema-vip {
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+body.tema-vip-escuro {
+  background-color: #121212;
+  color: #f8fafc;
+}
+
+body.tema-vip-escuro .topbar,
+body.tema-vip-escuro .nav-menu,
+body.tema-vip-escuro .card,
+body.tema-vip-escuro .metric-card,
+body.tema-vip-escuro .goal-card,
+body.tema-vip-escuro .tip-card,
+body.tema-vip-escuro .modal-dialog {
+  background-color: #181818;
+  border-color: #2a2a2a;
+  color: #f8fafc;
+}
+
+body.tema-vip-escuro .user-logged-info,
+body.tema-vip-escuro .select-month,
+body.tema-vip-escuro input,
+body.tema-vip-escuro select,
+body.tema-vip-escuro .filter-summary {
+  background-color: #242424;
+  border-color: #363636;
+  color: #f8fafc;
+}
+
+body.tema-vip-escuro .nav-item {
+  color: #b3b3b3;
+}
+
+body.tema-vip-escuro .nav-item:hover {
+  background-color: #242424;
+  color: #ffffff;
+}
+
+body.tema-vip-escuro .nav-item.active {
+  background-color: #1db954;
+  color: #000000;
+}
+
+body.tema-vip-escuro .metric-title,
+body.tema-vip-escuro .metric-footer,
+body.tema-vip-escuro .card-subtitle,
+body.tema-vip-escuro .app-footer,
+body.tema-vip-escuro .user-hello,
+body.tema-vip-escuro .text-muted {
+  color: #a3a3a3;
+}
+
+body.tema-vip-escuro .user-name,
+body.tema-vip-escuro .metric-value,
+body.tema-vip-escuro h1,
+body.tema-vip-escuro h2,
+body.tema-vip-escuro h3,
+body.tema-vip-escuro h4 {
+  color: #ffffff;
+}
+
+body.tema-vip-escuro .tip-card-vip {
+  background: linear-gradient(135deg, #1f1f1f, #262010);
+  border-color: #fbbf24;
+}
+
+/* Impressão / Salvar PDF Limpo (Benefício PRO) */
+@media print {
+  .topbar-actions,
+  .nav-menu,
+  .header-btns,
+  .filter-bar,
+  .table-action-btns,
+  .spotify-promo-banner,
+  .app-footer,
+  .push-neon-overlay,
+  .toast-container {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}
