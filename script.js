@@ -764,7 +764,7 @@ function salvarTransacao(event) {
   fecharModalTransacao();
   atualizarTodaAplicacao();
 
-  // No Modo Grátis, exibe intervalo de anúncio rápido (estilo Spotify Free) após cadastrar movimentação
+  // No Modo Grátis, exibe intervalo de anúncio rápido após cadastrar movimentação
   if (!id && !usuarioEhPro()) {
     setTimeout(() => {
       abrirModalAnuncioGratis();
@@ -2360,30 +2360,14 @@ function inicializarModoPago() {
     });
   }
 
-  const modalOferta = document.getElementById("modalOfertaSpotify");
-  if (modalOferta) {
-    modalOferta.addEventListener("click", (e) => {
-      if (e.target === modalOferta) {
-        continuarComGratisDaOferta();
-      }
-    });
-  }
-
   // Bloqueia atalho Ctrl+P / Cmd+P para salvar PDF no Modo Grátis
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && !usuarioEhPro()) {
       e.preventDefault();
       mostrarToast("🚫 No Modo Grátis não é possível salvar em PDF! Assine o PoupaMais PRO.", "warning");
-      abrirModalOfertaSpotify();
+      abrirModalPagamentoPro("pix");
     }
   });
-
-  // Exibe oferta de boas-vindas estilo Spotify (Free vs Pago) se ainda não escolheu nesta sessão
-  if (!usuarioEhPro() && !sessionStorage.getItem("poupamais_oferta_vista")) {
-    setTimeout(() => {
-      abrirModalOfertaSpotify();
-    }, 1100);
-  }
 
   // Máscara automática para número do cartão
   const cardNumero = document.getElementById("cardNumero");
@@ -2448,7 +2432,7 @@ function atualizarInterfacePro() {
   }
 
   // Anúncios visíveis apenas no Modo Grátis (zero anúncios no Modo Pago)
-  ["bannerOfertaDashboard", "bannerAnuncioHistorico", "bannerAnuncioMetas"].forEach((id) => {
+  ["bannerOfertaDashboard", "bannerAnuncioHistorico", "bannerAnuncioMetas", "anuncioLateralGratis"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = isPro ? "none" : "flex";
   });
@@ -2489,7 +2473,7 @@ function atualizarInterfacePro() {
       btnTema.title = "Alternar para Tema Claro";
     } else {
       txtTema.textContent = "Tema Escuro VIP";
-      btnTema.title = "Ativar Tema Escuro VIP estilo Spotify";
+      btnTema.title = "Ativar Tema Escuro VIP";
     }
   }
 }
@@ -2669,7 +2653,7 @@ function recalcularSimuladorPro() {
 
 function criarMetaReservaRapida(valorAlvo) {
   if (!usuarioEhPro()) {
-    abrirModalOfertaSpotify();
+    abrirModalPagamentoPro("pix");
     return;
   }
 
@@ -3109,34 +3093,11 @@ function solicitarCancelamentoPro() {
   document.getElementById("modalConfirmacao").classList.add("show");
 }
 
-// Oferta Estilo Spotify (Modo Grátis vs Modo Pago)
-function abrirModalOfertaSpotify() {
-  const modal = document.getElementById("modalOfertaSpotify");
-  if (modal) modal.classList.add("show");
-}
-
-function fecharModalOfertaSpotify() {
-  const modal = document.getElementById("modalOfertaSpotify");
-  if (modal) modal.classList.remove("show");
-}
-
-function continuarComGratisDaOferta() {
-  sessionStorage.setItem("poupamais_oferta_vista", "1");
-  fecharModalOfertaSpotify();
-  mostrarToast("🎧 Você escolheu o Modo Grátis (R$ 0/mês). Aproveite o PoupaMais!", "info");
-}
-
-function aceitarOfertaModoPago() {
-  sessionStorage.setItem("poupamais_oferta_vista", "1");
-  fecharModalOfertaSpotify();
-  abrirModalPagamentoPro("pix");
-}
-
 // Tema Escuro VIP (Exclusivo Modo Pago)
 function alternarTemaVip() {
   if (!usuarioEhPro()) {
     mostrarToast("🌙 Tema Escuro VIP é exclusivo do Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)!", "warning");
-    abrirModalOfertaSpotify();
+    abrirModalPagamentoPro("pix");
     return;
   }
 
@@ -3144,7 +3105,7 @@ function alternarTemaVip() {
   localStorage.setItem(obterChaveStorage("tema_vip"), temaEscuroVip ? "1" : "0");
   atualizarInterfacePro();
   mostrarToast(
-    temaEscuroVip ? "🌙 Tema Escuro VIP estilo Spotify ativado!" : "☀️ Tema Claro ativado!",
+    temaEscuroVip ? "🌙 Tema Escuro VIP ativado!" : "☀️ Tema Claro ativado!",
     "success"
   );
 }
@@ -3153,7 +3114,7 @@ function alternarTemaVip() {
 function imprimirRelatorioPDF(secao = "historico") {
   if (!usuarioEhPro()) {
     mostrarToast("🚫 Não é possível salvar em PDF no Modo Grátis! Assine o PoupaMais PRO.", "warning");
-    abrirModalOfertaSpotify();
+    abrirModalPagamentoPro("pix");
     return;
   }
 
@@ -3163,7 +3124,7 @@ function imprimirRelatorioPDF(secao = "historico") {
   }, 250);
 }
 
-// Intervalo de Anúncio do Modo Grátis (Estilo Spotify Free)
+// Intervalo de Anúncio do Modo Grátis
 let timerAnuncioGratis = null;
 
 function abrirModalAnuncioGratis() {

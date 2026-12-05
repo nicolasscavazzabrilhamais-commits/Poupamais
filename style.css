@@ -2275,134 +2275,7 @@ body {
   background-color: rgba(255, 255, 255, 0.08);
 }
 
-/* Modal de Oferta Boas-vindas Estilo Spotify */
-.modal-spotify-offer {
-  max-width: 720px;
-  background: linear-gradient(180deg, #191414 0%, #121212 100%);
-  color: #ffffff;
-  border: 1px solid #282828;
-  padding: 28px;
-}
-
-.spotify-close {
-  color: #b3b3b3;
-  float: right;
-}
-
-.spotify-close:hover {
-  color: #ffffff;
-}
-
-.spotify-offer-hero {
-  text-align: center;
-  margin-bottom: 22px;
-}
-
-.spotify-pill {
-  display: inline-block;
-  background: rgba(29, 185, 84, 0.18);
-  color: #1ed760;
-  border: 1px solid rgba(29, 185, 84, 0.45);
-  font-size: 0.74rem;
-  font-weight: 800;
-  padding: 4px 12px;
-  border-radius: 999px;
-  letter-spacing: 0.8px;
-  margin-bottom: 10px;
-}
-
-.spotify-offer-hero h2 {
-  font-size: 1.55rem;
-  font-weight: 900;
-  color: #ffffff;
-  margin-bottom: 8px;
-}
-
-.spotify-offer-hero p {
-  font-size: 0.9rem;
-  color: #b3b3b3;
-  max-width: 540px;
-  margin: 0 auto;
-}
-
-.spotify-compare-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-@media (max-width: 680px) {
-  .spotify-compare-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.spotify-plan-col {
-  background-color: #181818;
-  border: 1px solid #282828;
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.spotify-plan-col.pro-col {
-  background: linear-gradient(160deg, #1e293b 0%, #121212 100%);
-  border: 2px solid #1db954;
-  box-shadow: 0 0 28px rgba(29, 185, 84, 0.22);
-}
-
-.spotify-plan-col .col-tag {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background-color: #282828;
-  color: #b3b3b3;
-  margin-bottom: 8px;
-}
-
-.spotify-plan-col .col-tag.pro {
-  background-color: #1db954;
-  color: #000000;
-}
-
-.spotify-plan-col h3 {
-  font-size: 1.15rem;
-  color: #ffffff;
-  margin-bottom: 4px;
-}
-
-.spotify-plan-col .col-price {
-  font-size: 1.75rem;
-  font-weight: 900;
-  color: #ffffff;
-  margin-bottom: 14px;
-}
-
-.spotify-plan-col .col-price span {
-  font-size: 0.85rem;
-  color: #b3b3b3;
-  font-weight: 500;
-}
-
-.spotify-plan-col ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.84rem;
-  color: #e5e7eb;
-  margin-bottom: 18px;
-}
-
-.spotify-plan-col ul li.muted {
-  color: #737373;
-}
-
-/* Tema Escuro VIP (Exclusivo Modo Pago estilo Spotify) */
+/* Tema Escuro VIP (Exclusivo Modo Pago) */
 .btn-tema-vip {
   font-weight: 600;
   font-size: 0.84rem;
@@ -2853,5 +2726,202 @@ body.tema-vip-escuro .pix-discount-pill {
     justify-content: center;
     padding: 10px 8px;
     font-size: 0.84rem;
+  }
+}
+
+/* ============================================================
+   22. ANÚNCIO LATERAL PERSISTENTE NO MODO GRÁTIS
+   ============================================================ */
+
+body.modo-pro-ativo .side-ad-gratis {
+  display: none !important;
+}
+
+@media print {
+  .side-ad-gratis {
+    display: none !important;
+  }
+}
+
+.side-ad-gratis {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.side-ad-card {
+  background: linear-gradient(165deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  border: 2px solid #f59e0b;
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.35);
+  text-align: center;
+}
+
+.side-ad-tag {
+  display: inline-block;
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+}
+
+.side-ad-icon {
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+
+.side-ad-card h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.side-ad-text {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.side-ad-price-box {
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.side-ad-price-box .old-price {
+  display: block;
+  font-size: 0.74rem;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.side-ad-price-box strong {
+  display: block;
+  font-size: 1.15rem;
+  color: #34d399;
+}
+
+.side-ad-price-box small {
+  font-size: 0.72rem;
+  color: #a7f3d0;
+}
+
+.side-ad-perks {
+  list-style: none;
+  text-align: left;
+  font-size: 0.8rem;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.side-ad-sponsor {
+  background-color: #ffffff;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.sponsor-label {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--text-light);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.side-ad-sponsor p {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.side-ad-sponsor small {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  display: block;
+}
+
+/* Posicionamento do Anúncio Lateral no Modo Topo */
+@media (min-width: 980px) {
+  body:not(.modo-pro-ativo):not(.layout-lateral) .app-layout {
+    max-width: 1440px;
+    display: grid;
+    grid-template-columns: 1fr 270px;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "top top"
+      "nav nav"
+      "main sidead"
+      "footer footer";
+    column-gap: 22px;
+    align-items: start;
+  }
+
+  body:not(.modo-pro-ativo):not(.layout-lateral) .topbar {
+    grid-area: top;
+  }
+
+  body:not(.modo-pro-ativo):not(.layout-lateral) .nav-menu {
+    grid-area: nav;
+  }
+
+  body:not(.modo-pro-ativo):not(.layout-lateral) .main-content {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  body:not(.modo-pro-ativo):not(.layout-lateral) .side-ad-gratis {
+    grid-area: sidead;
+    position: sticky;
+    top: 16px;
+  }
+
+  body:not(.modo-pro-ativo):not(.layout-lateral) .app-footer {
+    grid-area: footer;
+  }
+}
+
+/* Posicionamento do Anúncio Lateral no Modo Lateral (Menu Esquerdo + Conteúdo + Anúncio Direito) */
+@media (min-width: 1140px) {
+  body:not(.modo-pro-ativo).layout-lateral .app-layout {
+    max-width: 1560px;
+    grid-template-columns: 280px 1fr 250px;
+    grid-template-areas:
+      "sidebar-top main sidead"
+      "sidebar-nav main sidead"
+      "sidebar-spacer main sidead"
+      "footer footer footer";
+  }
+
+  body:not(.modo-pro-ativo).layout-lateral .side-ad-gratis {
+    grid-area: sidead;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+@media (max-width: 979px) {
+  .side-ad-gratis {
+    margin-top: 20px;
   }
 }

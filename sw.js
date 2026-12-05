@@ -2,7 +2,7 @@
    POUPAMAIS - SERVICE WORKER (PWA OFFLINE & CACHE)
    ============================================================ */
 
-const CACHE_NAME = "poupamais-v11";
+const CACHE_NAME = "poupamais-v12";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",

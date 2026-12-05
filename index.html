@@ -45,7 +45,7 @@
           ◧ <span id="txtBtnLayoutMenu">Modo Lateral</span>
         </button>
 
-        <!-- Botão Tema Escuro VIP (Benefício Modo Pago estilo Spotify) -->
+        <!-- Botão Tema Escuro VIP (Benefício Modo Pago) -->
         <button id="btnTemaDarkPro" class="btn btn-outline-dark btn-tema-vip" onclick="alternarTemaVip()" title="Tema Escuro VIP (Exclusivo Modo Pago)">
           🌙 <span id="txtBtnTemaVip">Tema VIP</span>
         </button>
@@ -158,7 +158,7 @@
             </div>
           </div>
           <div class="spotify-promo-actions">
-            <button class="btn btn-spotify-green btn-sm" onclick="abrirModalOfertaSpotify()">
+            <button class="btn btn-spotify-green btn-sm" onclick="abrirModalPagamentoPro('pix')">
               👑 Remover Anúncios
             </button>
           </div>
@@ -567,7 +567,7 @@
               <li>✅ Até <strong>2 metas financeiras</strong> ativas</li>
               <li>✅ Lembrete de dívidas, notificações e PWA instalável</li>
               <li class="feature-locked">❌ Exibe banners promocionais do plano pago</li>
-              <li class="feature-locked">❌ Tema Escuro VIP (Estilo Spotify)</li>
+              <li class="feature-locked">❌ Tema Escuro VIP</li>
               <li class="feature-locked">❌ Exportação Excel/CSV e Relatório em PDF</li>
               <li class="feature-locked">❌ Simulador de riqueza futura (6m, 1a, 2a)</li>
               <li class="feature-locked">❌ Dicas VIP de investimentos e quitação</li>
@@ -595,7 +595,7 @@
             <ul class="pricing-features">
               <li>✅ Tudo do Plano Gratuito incluso</li>
               <li>✅ <strong>Zero Banners / Popups Promocionais</strong> 🚫</li>
-              <li>✅ <strong>Tema Escuro VIP (Estilo Spotify)</strong> 🌙</li>
+              <li>✅ <strong>Tema Escuro VIP</strong> 🌙</li>
               <li>✅ <strong>Metas Financeiras Ilimitadas</strong> 🎯</li>
               <li>✅ <strong>Exportação Excel (CSV) + Relatório PDF</strong> 📥</li>
               <li>✅ <strong>Projeção de Patrimônio 100% CDI</strong> (6m, 1a e 2a) 📈</li>
@@ -613,6 +613,38 @@
       </section>
 
     </main>
+
+    <!-- ANÚNCIO LATERAL DO MODO GRÁTIS (100% oculto no Modo Pago / PRO) -->
+    <aside id="anuncioLateralGratis" class="side-ad-gratis" aria-label="Anúncio do Modo Grátis">
+      <div class="side-ad-card">
+        <span class="side-ad-tag">📢 ANÚNCIO • MODO GRÁTIS</span>
+        <div class="side-ad-icon">👑</div>
+        <h3>Use o PoupaMais sem anúncios!</h3>
+        <p class="side-ad-text">
+          No <strong>Modo Grátis</strong> exibimos anúncios e limitamos metas, PDF e simulador.
+        </p>
+        <div class="side-ad-price-box">
+          <span class="old-price">De R$ 9,99/mês</span>
+          <strong>R$ 9,49 no Pix</strong>
+          <small>5% de desconto imediato</small>
+        </div>
+        <ul class="side-ad-perks">
+          <li>🚫 Zero anúncios na tela</li>
+          <li>🎯 Metas ilimitadas</li>
+          <li>🖨️ Salvar relatórios em PDF</li>
+          <li>📈 Simulador de Riqueza CDI</li>
+        </ul>
+        <button class="btn btn-pro-gold btn-block btn-sm" onclick="abrirModalPagamentoPro('pix')">
+          👑 Virar PRO (R$ 9,49 Pix)
+        </button>
+      </div>
+
+      <div class="side-ad-sponsor">
+        <span class="sponsor-label">PUBLICIDADE</span>
+        <p><strong>Espaço Patrocinado</strong></p>
+        <small>Anuncie sua marca ou serviço financeiro aqui para usuários do plano gratuito.</small>
+      </div>
+    </aside>
 
     <!-- Rodapé -->
     <footer class="app-footer">
@@ -1104,65 +1136,7 @@
   </div>
 
   <!-- ============================================================
-       MODAL 8: OFERTA BOAS-VINDAS ESTILO SPOTIFY (FREE VS PREMIUM)
-       ============================================================ -->
-  <div id="modalOfertaSpotify" class="modal-backdrop">
-    <div class="modal-dialog modal-spotify-offer">
-      <button class="modal-close spotify-close" onclick="continuarComGratisDaOferta()" title="Fechar">&times;</button>
-
-      <div class="spotify-offer-hero">
-        <span class="spotify-pill">👑 EXPERIÊNCIA PREMIUM</span>
-        <h2>Escolha seu plano no PoupaMais</h2>
-        <p>Use o <strong>Modo Grátis</strong> para sempre ou assine o <strong>Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)</strong> e desbloqueie muito mais vantagens — igual ao modelo do Spotify.</p>
-      </div>
-
-      <div class="spotify-compare-grid">
-        <!-- Coluna Free -->
-        <div class="spotify-plan-col free-col">
-          <div class="col-head">
-            <span class="col-tag">🆓 GRÁTIS</span>
-            <h3>Modo Grátis</h3>
-            <div class="col-price">R$ 0,00<span>/mês</span></div>
-          </div>
-          <ul>
-            <li>✔ Receitas e Despesas</li>
-            <li>✔ Até 2 Metas Financeiras</li>
-            <li>✔ Lembretes de Dívidas</li>
-            <li class="muted">• Com avisos/banners de oferta</li>
-            <li class="muted">• Sem Tema Escuro VIP</li>
-            <li class="muted">• Sem Excel/PDF e Simulador</li>
-          </ul>
-          <button type="button" class="btn btn-spotify-outline btn-block" onclick="continuarComGratisDaOferta()">
-            🎧 Continuar no Grátis
-          </button>
-        </div>
-
-        <!-- Coluna Premium -->
-        <div class="spotify-plan-col pro-col">
-          <div class="col-head">
-            <span class="col-tag pro">👑 MODO PAGO • 5% OFF PIX</span>
-            <h3>PoupaMais Premium</h3>
-            <div class="col-price">R$ 9,99<span>/mês</span></div>
-            <div style="font-size: 0.8rem; color: #1ed760; font-weight: 700; margin-top: -10px; margin-bottom: 12px;">💠 R$ 9,49 no Pix (5% OFF)</div>
-          </div>
-          <ul>
-            <li>✅ <strong>Zero banners e zero anúncios</strong></li>
-            <li>✅ <strong>Tema Escuro VIP exclusivo</strong> 🌙</li>
-            <li>✅ <strong>Metas Financeiras Ilimitadas</strong> 🎯</li>
-            <li>✅ <strong>Exportar Excel (CSV) + Salvar PDF</strong> 📥</li>
-            <li>✅ <strong>Simulador de Riqueza (6m, 1a, 2a)</strong> 📈</li>
-            <li>✅ <strong>Dicas VIP + Selo Dourado PRO</strong> 💡</li>
-          </ul>
-          <button type="button" class="btn btn-spotify-green btn-block" onclick="aceitarOfertaModoPago()">
-            👑 Assinar (R$ 9,99 | R$ 9,49 Pix)
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       MODAL 9: INTERVALO DE ANÚNCIO DO MODO GRÁTIS (ESTILO SPOTIFY FREE)
+       MODAL 8: INTERVALO DE ANÚNCIO DO MODO GRÁTIS
        ============================================================ -->
   <div id="modalAnuncioGratis" class="modal-backdrop">
     <div class="modal-dialog modal-sm modal-ad-free">
