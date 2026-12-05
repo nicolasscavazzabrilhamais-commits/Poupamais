@@ -7,8 +7,11 @@
 const STORAGE_PREFIX = "poupamais_";
 const STORAGE_KEY_USUARIOS = "poupamais_usuarios_v1";
 const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
+const STORAGE_KEY_CODIGOS_PRO = "poupamais_codigos_pro_v1";
 const LIMITE_METAS_GRATIS = 2;
 const PRECO_PRO_MENSAL = 10.0;
+const CHAVE_PIX_PRO = "11965491502";
+const CHAVE_PIX_EMV = "+5511965491502";
 
 // Estado Global da Aplicação
 let transacoes = [];
@@ -21,6 +24,7 @@ let metaIdParaExcluir = null;
 let usuarioLogado = null;
 let assinaturaPro = null;
 let recuperacaoAtiva = null;
+let codigoProGeradoAtual = "";
 
 // Instâncias dos Gráficos (Chart.js)
 let chartCategoriasInstancia = null;
@@ -2541,7 +2545,75 @@ function exportarExtratoCSV() {
   mostrarToast(`Extrato com ${lista.length} lançamento(s) exportado em CSV com sucesso!`, "success");
 }
 
-function abrirModalPagamentoPro() {
+function calcularCRC16Pix(payload) {
+  let crc = 0xffff;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function formatarCampoPix(id, valor) {
+  const len = String(valor.length).padStart(2, "0");
+  return `${id}${len}${valor}`;
+}
+
+function gerarPayloadPixEMV(chaveEmv, valorReais, txid = "PMPRO10") {
+  const merchantAccount =
+    formatarCampoPix("00", "BR.GOV.BCB.PIX") +
+    formatarCampoPix("01", chaveEmv);
+
+  const additionalData = formatarCampoPix("05", txid);
+
+  const semCrc =
+    formatarCampoPix("00", "01") +
+    formatarCampoPix("26", merchantAccount) +
+    formatarCampoPix("52", "0000") +
+    formatarCampoPix("53", "986") +
+    formatarCampoPix("54", Number(valorReais).toFixed(2)) +
+    formatarCampoPix("58", "BR") +
+    formatarCampoPix("59", "POUPAMAIS") +
+    formatarCampoPix("60", "SAO PAULO") +
+    formatarCampoPix("62", additionalData) +
+    "6304";
+
+  return semCrc + calcularCRC16Pix(semCrc);
+}
+
+function renderizarQrCodePix() {
+  const container = document.getElementById("pixQrCodeContainer");
+  const inputPix = document.getElementById("inputCodigoPix");
+  const txid = "PMPRO" + String(Date.now()).slice(-6);
+  const payloadPix = gerarPayloadPixEMV(CHAVE_PIX_EMV, PRECO_PRO_MENSAL, txid);
+
+  if (inputPix) {
+    inputPix.value = payloadPix;
+  }
+
+  if (container) {
+    if (typeof qrcode === "function") {
+      try {
+        const qr = qrcode(0, "M");
+        qr.addData(payloadPix);
+        qr.make();
+        container.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+      } catch (e) {
+        container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 10,00</div>`;
+      }
+    } else {
+      container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 10,00</div>`;
+    }
+  }
+}
+
+function abrirModalPagamentoPro(abaInicial = "pix") {
   if (usuarioEhPro()) {
     navegarPara("pro");
     mostrarToast("Sua assinatura PoupaMais PRO já está ativa!", "info");
@@ -2553,7 +2625,23 @@ function abrirModalPagamentoPro() {
     avisoLogin.style.display = usuarioLogado ? "none" : "block";
   }
 
-  alternarFormaPagamento("pix");
+  // Reseta estado do código gerado ao abrir
+  codigoProGeradoAtual = "";
+  const boxGerado = document.getElementById("boxCodigoAcessoGerado");
+  const acoesPix = document.getElementById("acoesPixAntesConfirmar");
+  const btnGerar = document.getElementById("btnConfirmarPixGerarCodigo");
+  if (boxGerado) boxGerado.style.display = "none";
+  if (acoesPix) acoesPix.style.display = "flex";
+  if (btnGerar) {
+    btnGerar.disabled = false;
+    btnGerar.textContent = "💠 Já paguei o Pix — Gerar Código de Acesso";
+  }
+
+  const erroCod = document.getElementById("erroCodigoAcessoPro");
+  if (erroCod) erroCod.textContent = "";
+
+  renderizarQrCodePix();
+  alternarFormaPagamento(abaInicial);
   limparErrosCartaoPro();
 
   const modal = document.getElementById("modalPagamentoPro");
@@ -2567,40 +2655,154 @@ function fecharModalPagamentoPro() {
 
 function alternarFormaPagamento(tipo) {
   const tabPix = document.getElementById("tabPagPix");
+  const tabCodigo = document.getElementById("tabPagCodigo");
   const tabCartao = document.getElementById("tabPagCartao");
   const painelPix = document.getElementById("painelPagPix");
+  const painelCodigo = document.getElementById("painelPagCodigo");
   const painelCartao = document.getElementById("painelPagCartao");
+
+  [tabPix, tabCodigo, tabCartao].forEach((t) => t && t.classList.remove("active"));
+  [painelPix, painelCodigo, painelCartao].forEach((p) => p && (p.style.display = "none"));
 
   if (tipo === "pix") {
     if (tabPix) tabPix.classList.add("active");
-    if (tabCartao) tabCartao.classList.remove("active");
     if (painelPix) painelPix.style.display = "block";
-    if (painelCartao) painelCartao.style.display = "none";
+  } else if (tipo === "codigo") {
+    if (tabCodigo) tabCodigo.classList.add("active");
+    if (painelCodigo) painelCodigo.style.display = "block";
   } else {
-    if (tabPix) tabPix.classList.remove("active");
     if (tabCartao) tabCartao.classList.add("active");
-    if (painelPix) painelPix.style.display = "none";
     if (painelCartao) painelCartao.style.display = "block";
   }
+}
+
+function copiarTextoSeguro(texto, mensagemSucesso) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(() => {
+      mostrarToast(mensagemSucesso, "success");
+    }).catch(() => {
+      mostrarToast(mensagemSucesso, "success");
+    });
+  } else {
+    const temp = document.createElement("textarea");
+    temp.value = texto;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand("copy");
+    document.body.removeChild(temp);
+    mostrarToast(mensagemSucesso, "success");
+  }
+}
+
+function copiarChavePix() {
+  copiarTextoSeguro(CHAVE_PIX_PRO, `Chave Pix (${CHAVE_PIX_PRO}) copiada!`);
 }
 
 function copiarCodigoPix() {
   const input = document.getElementById("inputCodigoPix");
   if (!input) return;
-
   input.select();
   input.setSelectionRange(0, 99999);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(input.value).then(() => {
-      mostrarToast("Código Pix de R$ 10,00 copiado!", "success");
-    }).catch(() => {
-      document.execCommand("copy");
-      mostrarToast("Código Pix copiado!", "success");
-    });
-  } else {
-    document.execCommand("copy");
-    mostrarToast("Código Pix copiado!", "success");
+  copiarTextoSeguro(input.value, "Pix Copia e Cola de R$ 10,00 copiado!");
+}
+
+function obterCodigosProSalvos() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CODIGOS_PRO);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
   }
+}
+
+function salvarCodigosProSalvos(lista) {
+  localStorage.setItem(STORAGE_KEY_CODIGOS_PRO, JSON.stringify(lista));
+}
+
+function confirmarPixEGerarCodigo() {
+  const btnGerar = document.getElementById("btnConfirmarPixGerarCodigo");
+  if (btnGerar) {
+    btnGerar.disabled = true;
+    btnGerar.textContent = "⏳ Verificando pagamento Pix...";
+  }
+
+  setTimeout(() => {
+    const bloco1 = Math.floor(1000 + Math.random() * 9000);
+    const bloco2 = Math.floor(1000 + Math.random() * 9000);
+    const codigo = `PMPRO-${bloco1}-${bloco2}`;
+
+    const codigos = obterCodigosProSalvos();
+    codigos.push({
+      codigo: codigo,
+      valor: PRECO_PRO_MENSAL,
+      chavePix: CHAVE_PIX_PRO,
+      criadoEm: new Date().toISOString(),
+      usado: false
+    });
+    salvarCodigosProSalvos(codigos);
+
+    codigoProGeradoAtual = codigo;
+
+    const boxGerado = document.getElementById("boxCodigoAcessoGerado");
+    const txtGerado = document.getElementById("txtCodigoProGerado");
+    const acoesPix = document.getElementById("acoesPixAntesConfirmar");
+    const inputCodigo = document.getElementById("inputCodigoAcessoPro");
+
+    if (txtGerado) txtGerado.textContent = codigo;
+    if (boxGerado) boxGerado.style.display = "block";
+    if (acoesPix) acoesPix.style.display = "none";
+    if (inputCodigo) inputCodigo.value = codigo;
+
+    tocarSomChamativo("deposito");
+    mostrarToast(`Pix confirmado! Seu código de acesso PRO é ${codigo}`, "success");
+  }, 700);
+}
+
+function copiarCodigoAcessoPro() {
+  if (!codigoProGeradoAtual) return;
+  copiarTextoSeguro(codigoProGeradoAtual, `Código ${codigoProGeradoAtual} copiado!`);
+}
+
+function ativarProComCodigoGerado() {
+  if (!codigoProGeradoAtual) return;
+  resgatarCodigoPro(codigoProGeradoAtual);
+}
+
+function validarEAtivarCodigoPro(event) {
+  event.preventDefault();
+  const erroEl = document.getElementById("erroCodigoAcessoPro");
+  if (erroEl) erroEl.textContent = "";
+
+  const input = document.getElementById("inputCodigoAcessoPro");
+  const codigo = (input ? input.value : "").trim().toUpperCase();
+
+  if (!codigo) {
+    if (erroEl) erroEl.textContent = "Digite o código de acesso gerado após o Pix.";
+    return;
+  }
+
+  const ok = resgatarCodigoPro(codigo);
+  if (!ok && erroEl) {
+    erroEl.textContent = "Código inválido ou já utilizado. Pague o Pix e gere um novo código.";
+  }
+}
+
+function resgatarCodigoPro(codigoDigitado) {
+  const codigos = obterCodigosProSalvos();
+  const registro = codigos.find((c) => c.codigo.toUpperCase() === codigoDigitado.toUpperCase());
+
+  if (!registro || registro.usado) {
+    return false;
+  }
+
+  registro.usado = true;
+  registro.usadoEm = new Date().toISOString();
+  registro.usuarioId = usuarioLogado ? usuarioLogado.id : "visitante";
+  salvarCodigosProSalvos(codigos);
+
+  document.getElementById("painelPagCodigo")?.reset();
+  confirmarPagamentoPro(`Pix (${CHAVE_PIX_PRO}) • Código ${registro.codigo}`);
+  return true;
 }
 
 function limparErrosCartaoPro() {

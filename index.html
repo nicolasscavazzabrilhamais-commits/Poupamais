@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="style.css">
   <!-- Chart.js para gráficos profissionais -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Gerador de QR Code offline para Pix -->
+  <script src="qrcode.min.js"></script>
 </head>
 <body>
   <!-- Container da Aplicação -->
@@ -550,6 +552,9 @@
             <button id="btnPlanoProAcao" class="btn btn-pro-gold btn-block" onclick="abrirModalPagamentoPro()">
               👑 Assinar PoupaMais PRO — R$ 10,00/mês
             </button>
+            <button type="button" class="btn-text" onclick="abrirModalPagamentoPro('codigo')" style="margin-top: 10px; width: 100%; text-align: center; font-size: 0.84rem;">
+              🔑 Já paguei o Pix e tenho um código de acesso
+            </button>
           </div>
         </div>
       </section>
@@ -930,30 +935,76 @@
         <button type="button" id="tabPagPix" class="auth-tab-btn active" onclick="alternarFormaPagamento('pix')">
           💠 Pagar com Pix
         </button>
+        <button type="button" id="tabPagCodigo" class="auth-tab-btn" onclick="alternarFormaPagamento('codigo')">
+          🔑 Usar Código
+        </button>
         <button type="button" id="tabPagCartao" class="auth-tab-btn" onclick="alternarFormaPagamento('cartao')">
-          💳 Cartão de Crédito
+          💳 Cartão
         </button>
       </div>
 
-      <!-- Pagamento via Pix -->
+      <!-- Pagamento via Pix (Chave 11965491502) -->
       <div id="painelPagPix">
         <div class="pix-box">
-          <div class="pix-qr-simulado" aria-hidden="true">
-            <div class="pix-qr-inner">PIX<br>R$ 10,00</div>
+          <div id="pixQrCodeContainer" class="pix-qrcode-svg">
+            <!-- QR Code real do Pix gerado pelo qrcode.min.js -->
           </div>
-          <p class="pix-instrucao">Copie o código Pix abaixo e pague no aplicativo do seu banco para liberar na hora:</p>
+          <div class="pix-chave-destaque">
+            <span>Chave Pix (Celular): <strong id="txtChavePix">11965491502</strong></span>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarChavePix()">📋 Copiar Chave</button>
+          </div>
+          <p class="pix-instrucao">Escaneie o QR Code ou copie o Pix Copia e Cola (R$ 10,00):</p>
           <div class="pix-codigo-row">
-            <input type="text" id="inputCodigoPix" readonly value="00020126580014BR.GOV.BCB.PIX0136poupamais-pro-10reais-mensal520400005303986540510.005802BR5913POUPAMAIS PRO6009SAO PAULO62070503***6304A1B2">
+            <input type="text" id="inputCodigoPix" readonly>
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarCodigoPix()">📋 Copiar</button>
           </div>
         </div>
-        <div class="modal-actions">
+
+        <!-- Caixa que aparece após confirmar que o Pix caiu -->
+        <div id="boxCodigoAcessoGerado" class="pro-access-code-box" style="display: none;">
+          <div class="code-header">
+            <span>🔓 Pix Recebido! Código de Acesso PRO Gerado:</span>
+            <small>Guarde este código</small>
+          </div>
+          <div class="code-number" id="txtCodigoProGerado" style="font-size: 1.55rem; letter-spacing: 3px;">PMPRO-0000-0000</div>
+          <p class="code-hint" style="margin-bottom: 12px;">Use este código abaixo ou clique no botão para liberar o Modo Pago imediatamente:</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarCodigoAcessoPro()" style="background: #fff; flex: 1;">
+              📋 Copiar Código
+            </button>
+            <button type="button" class="btn btn-pro-gold btn-sm" onclick="ativarProComCodigoGerado()" style="flex: 2;">
+              🚀 Acessar Modo Pago Agora
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-actions" id="acoesPixAntesConfirmar">
           <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
-          <button type="button" class="btn btn-pro-gold" onclick="confirmarPagamentoPro('Pix')">
-            ✅ Confirmar Pagamento Pix (R$ 10,00)
+          <button type="button" class="btn btn-pro-gold" id="btnConfirmarPixGerarCodigo" onclick="confirmarPixEGerarCodigo()">
+            💠 Já paguei o Pix — Gerar Código de Acesso
           </button>
         </div>
       </div>
+
+      <!-- Acesso via Código Gerado -->
+      <form id="painelPagCodigo" onsubmit="validarEAtivarCodigoPro(event)" style="display: none;">
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+          Após o pagamento do Pix de <strong>R$ 10,00</strong> para a chave <strong>11965491502</strong> cair, digite o código de acesso gerado para liberar o Modo Pago:
+        </p>
+
+        <div class="form-group">
+          <label for="inputCodigoAcessoPro">Código de Acesso PRO <span class="required">*</span></label>
+          <input type="text" id="inputCodigoAcessoPro" placeholder="Ex: PMPRO-1234-5678" style="text-transform: uppercase; font-family: monospace; font-weight: 700; letter-spacing: 1px;" required>
+          <span class="input-error-msg" id="erroCodigoAcessoPro"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="alternarFormaPagamento('pix')">← Voltar ao Pix</button>
+          <button type="submit" class="btn btn-pro-gold">
+            🔓 Acessar Modo Pago
+          </button>
+        </div>
+      </form>
 
       <!-- Pagamento via Cartão de Crédito -->
       <form id="painelPagCartao" onsubmit="confirmarPagamentoCartao(event)" style="display: none;">

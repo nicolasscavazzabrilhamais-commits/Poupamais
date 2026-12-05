@@ -2137,3 +2137,58 @@ body {
 .pricing-card-free {
   border: 2px solid var(--primary);
 }
+
+/* QR Code Pix Real & Código de Acesso PRO */
+.pix-qrcode-svg {
+  width: 184px;
+  height: 184px;
+  margin: 0 auto 12px;
+  padding: 10px;
+  background-color: #ffffff;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pix-qrcode-svg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pix-chave-destaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.pro-access-code-box {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border: 2px solid #fbbf24;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+  animation: slideInPush 0.35s ease forwards;
+}
+
+.pro-access-code-box .code-header {
+  color: #fde68a;
+}
+
+.pro-access-code-box .code-number {
+  color: #fbbf24;
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+}
