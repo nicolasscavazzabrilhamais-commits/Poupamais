@@ -2620,3 +2620,21 @@ body.tema-vip-escuro .btn-free-mode {
   border-color: #1db954;
   color: #1ed760;
 }
+
+.pix-discount-pill {
+  display: inline-block;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+body.tema-vip-escuro .pix-discount-pill {
+  background-color: rgba(29, 185, 84, 0.16);
+  border-color: rgba(29, 185, 84, 0.4);
+  color: #1ed760;
+}

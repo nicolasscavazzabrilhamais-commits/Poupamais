@@ -9,7 +9,9 @@ const STORAGE_KEY_USUARIOS = "poupamais_usuarios_v1";
 const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
 const STORAGE_KEY_CODIGOS_PRO = "poupamais_codigos_pro_v1";
 const LIMITE_METAS_GRATIS = 2;
-const PRECO_PRO_MENSAL = 10.0;
+const PRECO_PRO_MENSAL = 9.99;
+const DESCONTO_PIX_PERCENTUAL = 0.05;
+const PRECO_PRO_PIX = Number((PRECO_PRO_MENSAL * (1 - DESCONTO_PIX_PERCENTUAL)).toFixed(2)); // R$ 9,49 (5% OFF)
 const CHAVE_PIX_PRO = "11965491502";
 const CHAVE_PIX_EMV = "+5511965491502";
 
@@ -881,7 +883,7 @@ function renderizarMetas() {
 
 function abrirModalMeta() {
   if (!usuarioEhPro() && metas.length >= LIMITE_METAS_GRATIS) {
-    mostrarToast(`Plano Gratuito permite até ${LIMITE_METAS_GRATIS} metas. Assine o PoupaMais PRO (R$ 10/mês) para metas ilimitadas!`, "warning");
+    mostrarToast(`Plano Gratuito permite até ${LIMITE_METAS_GRATIS} metas. Assine o PoupaMais PRO (R$ 9,99/mês ou R$ 9,49 no Pix) para metas ilimitadas!`, "warning");
     abrirModalPagamentoPro();
     return;
   }
@@ -1353,8 +1355,8 @@ function renderizarDicas() {
       <div class="tip-icon">🔒</div>
       <div class="tip-body">
         <h4>Desbloqueie Dicas VIP & Estratégias de Investimento <span class="pro-tag-inline">PRO</span></h4>
-        <p style="margin-bottom: 10px;">Assine o PoupaMais PRO por apenas R$ 10,00/mês para liberar dicas exclusivas, metas ilimitadas, exportação CSV e projeção futura.</p>
-        <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">👑 Assinar por R$ 10,00/mês</button>
+        <p style="margin-bottom: 10px;">Assine o PoupaMais PRO por apenas R$ 9,99/mês (ou R$ 9,49 no Pix com 5% OFF) para liberar dicas exclusivas, metas ilimitadas, exportação CSV/PDF e projeção futura.</p>
+        <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">👑 Assinar por R$ 9,99/mês (R$ 9,49 Pix)</button>
       </div>
     `;
     gridDicas.appendChild(cta);
@@ -2306,7 +2308,7 @@ function acionarLembreteDividas(manual = false) {
 }
 
 /* ============================================================
-   15. MODO PAGO — PLANO POUPAMAIS PRO (R$ 10,00 / MÊS)
+   15. MODO PAGO — PLANO POUPAMAIS PRO (R$ 9,99/MÊS | R$ 9,49 PIX 5% OFF)
    ============================================================ */
 
 function inicializarModoPago() {
@@ -2376,8 +2378,8 @@ function atualizarInterfacePro() {
       btnPro.onclick = () => navegarPara("pro");
     } else {
       btnPro.classList.remove("pro-ativo");
-      txtPro.textContent = "Seja PRO (R$ 10/mês)";
-      btnPro.title = "Assinar PoupaMais PRO por R$ 10,00/mês";
+      txtPro.textContent = "Seja PRO (R$ 9,99/mês)";
+      btnPro.title = "Assinar PoupaMais PRO por R$ 9,99/mês (ou R$ 9,49 no Pix)";
       btnPro.onclick = () => abrirModalPagamentoPro();
     }
   }
@@ -2409,7 +2411,7 @@ function atualizarInterfacePro() {
   if (txtTema && btnTema) {
     if (!isPro) {
       txtTema.textContent = "Tema VIP 🔒";
-      btnTema.title = "Tema Escuro VIP (Exclusivo Modo Pago R$ 10/mês)";
+      btnTema.title = "Tema Escuro VIP (Exclusivo Modo Pago R$ 9,99/mês)";
     } else if (usarDark) {
       txtTema.textContent = "Tema Claro";
       btnTema.title = "Alternar para Tema Claro";
@@ -2438,11 +2440,12 @@ function renderizarSecaoPro() {
     const renova = assinaturaPro.renovaEm ? formatarDataBR(assinaturaPro.renovaEm.split("T")[0]) : "--/--/----";
     const metodo = assinaturaPro.metodoPagamento || "Pix";
 
+    const valorPago = assinaturaPro.valorMensal ? formatarMoeda(assinaturaPro.valorMensal) : "R$ 9,99";
     banner.classList.add("ativo");
     banner.innerHTML = `
       <div>
         <h2 style="margin-bottom: 4px;">👑 Assinatura PoupaMais PRO Ativa!</h2>
-        <p>Você possui acesso total a todos os benefícios VIP por <strong>R$ 10,00/mês</strong>.</p>
+        <p>Você possui acesso total a todos os benefícios VIP (${valorPago}/mês).</p>
         <span style="font-size: 0.82rem; display: inline-block; margin-top: 6px;">
           Ativado em: <strong>${inicio}</strong> • Próxima renovação: <strong>${renova}</strong> • Pagamento via: <strong>${escapeHtml(metodo)}</strong>
         </span>
@@ -2472,15 +2475,15 @@ function renderizarSecaoPro() {
     banner.innerHTML = `
       <div>
         <h2 style="margin-bottom: 4px;">🆓 Você está no Modo Grátis do PoupaMais</h2>
-        <p>Use gratuitamente os recursos essenciais para sempre ou evolua para o <strong>PoupaMais PRO por R$ 10,00/mês</strong> para liberar metas ilimitadas, exportação CSV, projeção futura e dicas VIP.</p>
+        <p>Use gratuitamente os recursos essenciais para sempre ou evolua para o <strong>PoupaMais PRO por R$ 9,99/mês</strong> (ou <strong>R$ 9,49 no Pix</strong> com 5% OFF) para liberar todos os recursos VIP.</p>
       </div>
       <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
-        👑 Assinar PRO — R$ 10,00/mês
+        👑 Assinar PRO — R$ 9,99/mês (R$ 9,49 Pix)
       </button>
     `;
 
     if (btnPlanoAcao) {
-      btnPlanoAcao.textContent = "👑 Assinar PoupaMais PRO — R$ 10,00/mês";
+      btnPlanoAcao.textContent = "👑 Assinar PoupaMais PRO — R$ 9,99/mês (R$ 9,49 Pix)";
       btnPlanoAcao.disabled = false;
       btnPlanoAcao.onclick = () => abrirModalPagamentoPro();
     }
@@ -2517,7 +2520,7 @@ function renderizarProjecaoPro(receitasMes, despesasMes) {
         <h4>🔒 Simulador de Riqueza & Projeção Futura Bloqueado</h4>
         <p>Descubra quanto dinheiro você terá acumulado em <strong>6 meses, 1 ano, 2 anos e 5 anos</strong> simulando aportes reais a 100% do CDI.</p>
         <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
-          👑 Desbloquear com PoupaMais PRO (R$ 10,00/mês)
+          👑 Desbloquear com PoupaMais PRO (R$ 9,99/mês • R$ 9,49 Pix)
         </button>
       </div>
     `;
@@ -2621,7 +2624,7 @@ function criarMetaReservaRapida(valorAlvo) {
 
 function exportarExtratoCSV() {
   if (!usuarioEhPro()) {
-    mostrarToast("Exportação para Excel/CSV é exclusiva do PoupaMais PRO (R$ 10,00/mês)!", "warning");
+    mostrarToast("Exportação para Excel/CSV é exclusiva do PoupaMais PRO (R$ 9,99/mês ou R$ 9,49 no Pix)!", "warning");
     abrirModalPagamentoPro();
     return;
   }
@@ -2685,7 +2688,7 @@ function formatarCampoPix(id, valor) {
   return `${id}${len}${valor}`;
 }
 
-function gerarPayloadPixEMV(chaveEmv, valorReais, txid = "PMPRO10") {
+function gerarPayloadPixEMV(chaveEmv, valorReais, txid = "PMPRO949") {
   const merchantAccount =
     formatarCampoPix("00", "BR.GOV.BCB.PIX") +
     formatarCampoPix("01", chaveEmv);
@@ -2711,7 +2714,7 @@ function renderizarQrCodePix() {
   const container = document.getElementById("pixQrCodeContainer");
   const inputPix = document.getElementById("inputCodigoPix");
   const txid = "PMPRO" + String(Date.now()).slice(-6);
-  const payloadPix = gerarPayloadPixEMV(CHAVE_PIX_EMV, PRECO_PRO_MENSAL, txid);
+  const payloadPix = gerarPayloadPixEMV(CHAVE_PIX_EMV, PRECO_PRO_PIX, txid);
 
   if (inputPix) {
     inputPix.value = payloadPix;
@@ -2725,10 +2728,10 @@ function renderizarQrCodePix() {
         qr.make();
         container.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
       } catch (e) {
-        container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 10,00</div>`;
+        container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 9,49</div>`;
       }
     } else {
-      container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 10,00</div>`;
+      container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 9,49</div>`;
     }
   }
 }
@@ -2754,7 +2757,7 @@ function abrirModalPagamentoPro(abaInicial = "pix") {
   if (acoesPix) acoesPix.style.display = "flex";
   if (btnGerar) {
     btnGerar.disabled = false;
-    btnGerar.textContent = "💠 Já paguei o Pix — Gerar Código de Acesso";
+    btnGerar.textContent = "💠 Já paguei o Pix (R$ 9,49) — Gerar Código";
   }
 
   const erroCod = document.getElementById("erroCodigoAcessoPro");
@@ -2781,18 +2784,27 @@ function alternarFormaPagamento(tipo) {
   const painelCodigo = document.getElementById("painelPagCodigo");
   const painelCartao = document.getElementById("painelPagCartao");
 
+  const priceEl = document.getElementById("proCheckoutPrice");
+  const subEl = document.getElementById("txtCheckoutSubtitulo");
+
   [tabPix, tabCodigo, tabCartao].forEach((t) => t && t.classList.remove("active"));
   [painelPix, painelCodigo, painelCartao].forEach((p) => p && (p.style.display = "none"));
 
   if (tipo === "pix") {
     if (tabPix) tabPix.classList.add("active");
     if (painelPix) painelPix.style.display = "block";
+    if (priceEl) priceEl.innerHTML = `<del style="font-size: 0.85rem; color: #94a3b8; margin-right: 4px;">R$ 9,99</del> R$ 9,49<span> (5% OFF)</span>`;
+    if (subEl) subEl.textContent = "5% de desconto pagando via Pix • Acesso imediato";
   } else if (tipo === "codigo") {
     if (tabCodigo) tabCodigo.classList.add("active");
     if (painelCodigo) painelCodigo.style.display = "block";
+    if (priceEl) priceEl.innerHTML = `R$ 9,49<span> (Pix 5% OFF)</span>`;
+    if (subEl) subEl.textContent = "Insira o código gerado após o pagamento via Pix";
   } else {
     if (tabCartao) tabCartao.classList.add("active");
     if (painelCartao) painelCartao.style.display = "block";
+    if (priceEl) priceEl.innerHTML = `R$ 9,99<span>/mês</span>`;
+    if (subEl) subEl.textContent = "Cancele quando quiser • Acesso imediato aos benefícios";
   }
 }
 
@@ -2823,7 +2835,7 @@ function copiarCodigoPix() {
   if (!input) return;
   input.select();
   input.setSelectionRange(0, 99999);
-  copiarTextoSeguro(input.value, "Pix Copia e Cola de R$ 10,00 copiado!");
+  copiarTextoSeguro(input.value, "Pix Copia e Cola de R$ 9,49 (5% OFF) copiado!");
 }
 
 function obterCodigosProSalvos() {
@@ -2854,7 +2866,7 @@ function confirmarPixEGerarCodigo() {
     const codigos = obterCodigosProSalvos();
     codigos.push({
       codigo: codigo,
-      valor: PRECO_PRO_MENSAL,
+      valor: PRECO_PRO_PIX,
       chavePix: CHAVE_PIX_PRO,
       criadoEm: new Date().toISOString(),
       usado: false
@@ -2921,7 +2933,7 @@ function resgatarCodigoPro(codigoDigitado) {
   salvarCodigosProSalvos(codigos);
 
   document.getElementById("painelPagCodigo")?.reset();
-  confirmarPagamentoPro(`Pix (${CHAVE_PIX_PRO}) • Código ${registro.codigo}`);
+  confirmarPagamentoPro(`Pix 5% OFF (${CHAVE_PIX_PRO}) • Código ${registro.codigo}`, registro.valor || PRECO_PRO_PIX);
   return true;
 }
 
@@ -2967,17 +2979,17 @@ function confirmarPagamentoCartao(event) {
 
   const ultimos4 = numero.slice(-4);
   document.getElementById("painelPagCartao")?.reset();
-  confirmarPagamentoPro(`Cartão final ${ultimos4}`);
+  confirmarPagamentoPro(`Cartão final ${ultimos4}`, PRECO_PRO_MENSAL);
 }
 
-function confirmarPagamentoPro(metodoPagamento) {
+function confirmarPagamentoPro(metodoPagamento, valorCobrado = PRECO_PRO_MENSAL) {
   const agora = new Date();
   const renova = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000);
 
   assinaturaPro = {
     ativo: true,
     plano: "PoupaMais PRO",
-    valorMensal: PRECO_PRO_MENSAL,
+    valorMensal: valorCobrado,
     metodoPagamento: metodoPagamento,
     inicioEm: agora.toISOString(),
     renovaEm: renova.toISOString()
@@ -2987,17 +2999,17 @@ function confirmarPagamentoPro(metodoPagamento) {
   fecharModalPagamentoPro();
   atualizarTodaAplicacao();
 
-  mostrarToast("🎉 Pagamento de R$ 10,00 confirmado! Você agora é PoupaMais PRO!", "success");
+  mostrarToast(`🎉 Pagamento de ${formatarMoeda(valorCobrado)} confirmado! Você agora é PoupaMais PRO!`, "success");
   dispararNotificacaoChamativa("deposito", {
     tituloPersonalizado: "👑 BEM-VINDO AO POUPAMAIS PRO!",
-    valor: PRECO_PRO_MENSAL,
-    descricaoPersonalizada: "Assinatura mensal ativada! Metas ilimitadas, Exportação CSV, Projeção Futura e Dicas VIP desbloqueados."
+    valor: valorCobrado,
+    descricaoPersonalizada: "Assinatura mensal ativada! Metas ilimitadas, Tema Escuro VIP, Exportação CSV/PDF, Simulador CDI e Dicas VIP desbloqueados."
   });
 }
 
 function solicitarCancelamentoPro() {
   document.getElementById("confirmTitulo").textContent = "Cancelar Assinatura PoupaMais PRO";
-  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 10,00/mês? Você perderá o acesso à exportação CSV/PDF, Tema Escuro VIP, projeção futura, dicas VIP e criação de metas ilimitadas.";
+  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 9,99/mês? Você perderá o acesso à exportação CSV/PDF, Tema Escuro VIP, projeção futura, dicas VIP e criação de metas ilimitadas.";
 
   document.getElementById("btnConfirmarAcao").onclick = () => {
     assinaturaPro = null;
@@ -3038,7 +3050,7 @@ function aceitarOfertaModoPago() {
 // Tema Escuro VIP (Exclusivo Modo Pago)
 function alternarTemaVip() {
   if (!usuarioEhPro()) {
-    mostrarToast("🌙 Tema Escuro VIP é exclusivo do Modo Pago (R$ 10,00/mês)!", "warning");
+    mostrarToast("🌙 Tema Escuro VIP é exclusivo do Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)!", "warning");
     abrirModalOfertaSpotify();
     return;
   }
@@ -3055,7 +3067,7 @@ function alternarTemaVip() {
 // Relatório PDF / Impressão Limpa (Exclusivo Modo Pago)
 function imprimirRelatorioPDF(secao = "historico") {
   if (!usuarioEhPro()) {
-    mostrarToast("🖨️ Impressão e Relatório PDF são exclusivos do Modo Pago (R$ 10,00/mês)!", "warning");
+    mostrarToast("🖨️ Impressão e Relatório PDF são exclusivos do Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)!", "warning");
     abrirModalOfertaSpotify();
     return;
   }

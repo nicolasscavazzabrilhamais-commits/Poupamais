@@ -51,8 +51,8 @@
         </button>
 
         <!-- Botão Plano Pago PoupaMais PRO -->
-        <button id="btnAssinarPro" class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()" title="Assinar PoupaMais PRO por R$ 10,00/mês">
-          👑 <span id="txtBtnAssinarPro">Seja PRO (R$ 10/mês)</span>
+        <button id="btnAssinarPro" class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()" title="Assinar PoupaMais PRO por R$ 9,99/mês (ou R$ 9,49 no Pix)">
+          👑 <span id="txtBtnAssinarPro">Seja PRO (R$ 9,99/mês)</span>
         </button>
 
         <!-- Botão de Notificações / Alertas Push -->
@@ -149,7 +149,7 @@
             <span class="spotify-badge-free">🎧 MODO GRÁTIS</span>
             <div>
               <h4>Desbloqueie o PoupaMais Premium (Estilo Spotify)</h4>
-              <p>Tenha Metas Ilimitadas, Tema Escuro VIP, Exportação Excel/PDF, Simulador CDI e zero anúncios por <strong>R$ 10,00/mês</strong>.</p>
+              <p>Tenha Metas Ilimitadas, Tema Escuro VIP, Exportação Excel/PDF, Simulador CDI e zero anúncios por <strong>R$ 9,99/mês</strong> (ou <strong>R$ 9,49 no Pix</strong> com 5% de desconto).</p>
             </div>
           </div>
           <div class="spotify-promo-actions">
@@ -520,7 +520,7 @@
       </section>
 
       <!-- ========================================================
-           SEÇÃO 6: PLANO PAGO POUPAMAIS PRO (R$ 10,00/MÊS)
+           SEÇÃO 6: PLANO PAGO POUPAMAIS PRO (R$ 9,99/MÊS | R$ 9,49 PIX)
            ======================================================== -->
       <section id="view-pro" class="view-section">
         <!-- Status Atual da Assinatura -->
@@ -560,18 +560,19 @@
             </button>
           </div>
 
-          <!-- Plano PRO R$ 10/mês -->
+          <!-- Plano PRO R$ 9,99/mês (R$ 9,49 no Pix) -->
           <div class="card pricing-card pricing-card-pro">
-            <div class="pricing-ribbon">⭐ MAIS VANTAJOSO</div>
+            <div class="pricing-ribbon">⭐ 5% OFF NO PIX</div>
             <div class="pricing-header">
               <span class="pricing-badge pro">👑 Assinatura VIP</span>
               <h3>PoupaMais PRO</h3>
               <div class="pricing-price">
                 <span class="price-currency">R$</span>
-                <span class="price-amount">10</span>
-                <span class="price-cents">,00</span>
+                <span class="price-amount">9</span>
+                <span class="price-cents">,99</span>
                 <span class="price-period">/mês</span>
               </div>
+              <div class="pix-discount-pill">💠 Ou <strong>R$ 9,49</strong> à vista no Pix (5% de desconto)</div>
               <p class="pricing-desc">Desbloqueie todo o poder do PoupaMais para multiplicar suas economias.</p>
             </div>
             <ul class="pricing-features">
@@ -585,7 +586,7 @@
               <li>✅ <strong>Selo Dourado 👑 PRO</strong> no seu perfil</li>
             </ul>
             <button id="btnPlanoProAcao" class="btn btn-pro-gold btn-block" onclick="abrirModalPagamentoPro()">
-              👑 Assinar PoupaMais PRO — R$ 10,00/mês
+              👑 Assinar PoupaMais PRO — R$ 9,99/mês (R$ 9,49 Pix)
             </button>
             <button type="button" class="btn-text" onclick="abrirModalPagamentoPro('codigo')" style="margin-top: 10px; width: 100%; text-align: center; font-size: 0.84rem;">
               🔑 Já paguei o Pix e tenho um código de acesso
@@ -937,7 +938,7 @@
   </div>
 
   <!-- ============================================================
-       MODAL 7: ASSINATURA POUPAMAIS PRO (R$ 10,00 / MÊS)
+       MODAL 7: ASSINATURA POUPAMAIS PRO (R$ 9,99 / MÊS | R$ 9,49 PIX)
        ============================================================ -->
   <div id="modalPagamentoPro" class="modal-backdrop">
     <div class="modal-dialog">
@@ -949,9 +950,9 @@
       <div class="pro-checkout-summary">
         <div>
           <strong>Plano Mensal PoupaMais PRO</strong>
-          <small>Cancele quando quiser • Acesso imediato aos benefícios</small>
+          <small id="txtCheckoutSubtitulo">5% de desconto pagando via Pix • Acesso imediato</small>
         </div>
-        <div class="pro-checkout-price">R$ 10,00<span>/mês</span></div>
+        <div class="pro-checkout-price" id="proCheckoutPrice">R$ 9,49<span> (5% OFF)</span></div>
       </div>
 
       <div id="avisoLoginCheckoutPro" class="pro-login-warning" style="display: none;">
@@ -968,7 +969,7 @@
       <!-- Escolha de Forma de Pagamento -->
       <div class="auth-tabs">
         <button type="button" id="tabPagPix" class="auth-tab-btn active" onclick="alternarFormaPagamento('pix')">
-          💠 Pagar com Pix
+          💠 Pix (5% OFF)
         </button>
         <button type="button" id="tabPagCodigo" class="auth-tab-btn" onclick="alternarFormaPagamento('codigo')">
           🔑 Usar Código
@@ -988,7 +989,7 @@
             <span>Chave Pix (Celular): <strong id="txtChavePix">11965491502</strong></span>
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarChavePix()">📋 Copiar Chave</button>
           </div>
-          <p class="pix-instrucao">Escaneie o QR Code ou copie o Pix Copia e Cola (R$ 10,00):</p>
+          <p class="pix-instrucao">Escaneie o QR Code ou copie o Pix Copia e Cola — <strong>R$ 9,49 (5% OFF sobre R$ 9,99)</strong>:</p>
           <div class="pix-codigo-row">
             <input type="text" id="inputCodigoPix" readonly>
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarCodigoPix()">📋 Copiar</button>
@@ -1016,7 +1017,7 @@
         <div class="modal-actions" id="acoesPixAntesConfirmar">
           <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
           <button type="button" class="btn btn-pro-gold" id="btnConfirmarPixGerarCodigo" onclick="confirmarPixEGerarCodigo()">
-            💠 Já paguei o Pix — Gerar Código de Acesso
+            💠 Já paguei o Pix (R$ 9,49) — Gerar Código
           </button>
         </div>
       </div>
@@ -1024,7 +1025,7 @@
       <!-- Acesso via Código Gerado -->
       <form id="painelPagCodigo" onsubmit="validarEAtivarCodigoPro(event)" style="display: none;">
         <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
-          Após o pagamento do Pix de <strong>R$ 10,00</strong> para a chave <strong>11965491502</strong> cair, digite o código de acesso gerado para liberar o Modo Pago:
+          Após o pagamento do Pix de <strong>R$ 9,49</strong> (5% OFF) para a chave <strong>11965491502</strong> cair, digite o código de acesso gerado para liberar o Modo Pago:
         </p>
 
         <div class="form-group">
@@ -1072,7 +1073,7 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
           <button type="submit" class="btn btn-pro-gold">
-            💳 Assinar por R$ 10,00/mês
+            💳 Assinar por R$ 9,99/mês
           </button>
         </div>
       </form>
@@ -1095,7 +1096,7 @@
       <div class="spotify-offer-hero">
         <span class="spotify-pill">👑 EXPERIÊNCIA PREMIUM</span>
         <h2>Escolha seu plano no PoupaMais</h2>
-        <p>Use o <strong>Modo Grátis</strong> para sempre ou assine o <strong>Modo Pago (R$ 10,00/mês)</strong> e desbloqueie muito mais vantagens — igual ao modelo do Spotify.</p>
+        <p>Use o <strong>Modo Grátis</strong> para sempre ou assine o <strong>Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)</strong> e desbloqueie muito mais vantagens — igual ao modelo do Spotify.</p>
       </div>
 
       <div class="spotify-compare-grid">
@@ -1122,9 +1123,10 @@
         <!-- Coluna Premium -->
         <div class="spotify-plan-col pro-col">
           <div class="col-head">
-            <span class="col-tag pro">👑 MODO PAGO</span>
+            <span class="col-tag pro">👑 MODO PAGO • 5% OFF PIX</span>
             <h3>PoupaMais Premium</h3>
-            <div class="col-price">R$ 10,00<span>/mês</span></div>
+            <div class="col-price">R$ 9,99<span>/mês</span></div>
+            <div style="font-size: 0.8rem; color: #1ed760; font-weight: 700; margin-top: -10px; margin-bottom: 12px;">💠 R$ 9,49 no Pix (5% OFF)</div>
           </div>
           <ul>
             <li>✅ <strong>Zero banners e zero anúncios</strong></li>
@@ -1135,7 +1137,7 @@
             <li>✅ <strong>Dicas VIP + Selo Dourado PRO</strong> 💡</li>
           </ul>
           <button type="button" class="btn btn-spotify-green btn-block" onclick="aceitarOfertaModoPago()">
-            👑 Assinar Modo Pago (R$ 10/mês)
+            👑 Assinar (R$ 9,99 | R$ 9,49 Pix)
           </button>
         </div>
       </div>
