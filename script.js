@@ -83,6 +83,15 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarModoPago();
   atualizarTodaAplicacao();
   processarAcoesUrl();
+
+  // Exibe anúncio inicial ao abrir o site quando o usuário está no Modo Grátis
+  if (!usuarioEhPro()) {
+    setTimeout(() => {
+      if (!usuarioEhPro() && !document.querySelector(".modal-backdrop.show")) {
+        abrirModalAnuncioGratis();
+      }
+    }, 450);
+  }
 });
 
 // Carrega os dados reais e isolados da conta logada (SEM DADOS FALSOS)
@@ -3308,9 +3317,14 @@ function fecharModalAnuncioGratis() {
   if (modal) modal.classList.remove("show");
 }
 
-function fecharAnuncioEAssinar() {
+function fecharAnuncioEAssinar(planoAlvo = "pro") {
   fecharModalAnuncioGratis();
-  abrirModalPagamentoPro("pix");
+  abrirModalPagamentoPro("pix", planoAlvo);
+}
+
+function fecharAnuncioEUsarCodigo() {
+  fecharModalAnuncioGratis();
+  abrirModalPagamentoPro("codigo", "pro");
 }
 
 /* ============================================================

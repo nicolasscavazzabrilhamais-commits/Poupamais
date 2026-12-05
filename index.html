@@ -1216,13 +1216,19 @@
       </div>
       <div class="ad-body-content">
         <div class="ad-icon-big">👑</div>
-        <h3>Cansado de anúncios e limites?</h3>
-        <p>No <strong>Modo Grátis</strong> você tem anúncios, limite de 2 metas, não pode salvar em PDF e não tem o Simulador de Riqueza.</p>
-        <p style="color: #1ed760; font-weight: 700; margin-top: 6px;">Assine o PRO por R$ 9,99/mês (ou R$ 9,49 no Pix)!</p>
+        <h3>Você está no Modo Grátis do PoupaMais</h3>
+        <p>No <strong>Modo Grátis</strong> você vê anúncios, tem limite de 2 metas, não salva em PDF e não tem o Simulador de Riqueza.</p>
+        <p style="color: #1ed760; font-weight: 700; margin-top: 6px;">PRO por R$ 9,49 no Pix • Ultra PRO + Trilha por R$ 18,99 no Pix!</p>
       </div>
       <div class="modal-actions" style="flex-direction: column; gap: 8px;">
-        <button type="button" class="btn btn-spotify-green btn-block" onclick="fecharAnuncioEAssinar()">
-          👑 Remover Anúncios (R$ 9,49 Pix)
+        <button type="button" class="btn btn-spotify-green btn-block" onclick="fecharAnuncioEAssinar('pro')">
+          👑 Assinar PRO sem Anúncios (R$ 9,49 Pix)
+        </button>
+        <button type="button" class="btn btn-ultra-vip btn-block" onclick="fecharAnuncioEAssinar('ultra')">
+          ⚡ Assinar Ultra PRO + Trilha (R$ 18,99 Pix)
+        </button>
+        <button type="button" class="btn btn-secondary btn-block" onclick="fecharAnuncioEUsarCodigo()">
+          🔑 Tenho um código PRO / Ultra PRO
         </button>
         <button type="button" id="btnPularAnuncio" class="btn btn-spotify-outline btn-block" onclick="fecharModalAnuncioGratis()" disabled>
           Aguarde 3s para pular anúncio...
