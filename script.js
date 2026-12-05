@@ -1298,16 +1298,38 @@ function renderizarDicas() {
   });
 
   if (usuarioEhPro()) {
+    const reservaIdeal = despesasMes > 0 ? despesasMes * 6 : 6000;
+    const corteMaior = maiorCategoria ? maiorCategoria[1] * 0.2 : 0;
+    const rendimentoCorte1Ano = corteMaior > 0 ? corteMaior * ((Math.pow(1.0085, 12) - 1) / 0.0085) * 1.0085 : 0;
+
     const dicasVip = [
       {
+        icone: "🛡️",
+        titulo: "Reserva Ideal Calculada para Você",
+        descricao: despesasMes > 0
+          ? `Com base nos seus gastos de ${formatarMoeda(despesasMes)}/mês, sua Reserva de Emergência ideal (6 meses) é de ${formatarMoeda(reservaIdeal)}.`
+          : `Recomendamos iniciar uma Reserva de Emergência de ${formatarMoeda(reservaIdeal)} para cobrir 6 meses de imprevistos.`,
+        acaoHtml: `<button class="btn btn-pro-gold btn-sm" style="margin-top: 10px;" onclick="criarMetaReservaRapida(${reservaIdeal.toFixed(2)})">🎯 Criar Meta de ${formatarMoeda(reservaIdeal)}</button>`
+      },
+      {
+        icone: "✂️",
+        titulo: maiorCategoria ? `Raio-X VIP: Corte 20% em ${maiorCategoria[0]}` : "Raio-X VIP de Gastos",
+        descricao: maiorCategoria
+          ? `Reduzindo apenas 20% dos gastos em ${maiorCategoria[0]} (${formatarMoeda(corteMaior)}/mês) e aplicando a 100% do CDI, você acumula ${formatarMoeda(rendimentoCorte1Ano)} extras em 1 ano!`
+          : `Registre despesas neste mês para nosso algoritmo VIP identificar automaticamente onde você pode economizar mais.`,
+        acaoHtml: ""
+      },
+      {
         icone: "👑",
-        titulo: "Dica VIP PRO: Método Avalanche contra Dívidas",
-        descricao: "Liste todas as dívidas pela taxa de juros e ataque primeiro a que cobra juros mais altos (como cartão rotativo ou cheque especial), mantendo o mínimo nas outras."
+        titulo: "Método Avalanche contra Dívidas",
+        descricao: "Liste todas as dívidas pela taxa de juros e ataque primeiro a que cobra juros mais altos (como cartão rotativo ou cheque especial), mantendo o mínimo nas outras.",
+        acaoHtml: ""
       },
       {
         icone: "💎",
-        titulo: "Dica VIP PRO: Blindagem em Renda Fixa 100% CDI",
-        descricao: "Nunca deixe sua reserva parada em conta corrente sem rendimento. Um CDB com liquidez diária a 100% do CDI rende muito mais que a poupança com segurança."
+        titulo: "Blindagem em Renda Fixa 100% CDI",
+        descricao: "Nunca deixe sua reserva parada em conta corrente sem rendimento. Um CDB com liquidez diária a 100% do CDI rende muito mais que a poupança com segurança.",
+        acaoHtml: ""
       }
     ];
     dicasVip.forEach((d) => {
@@ -1318,6 +1340,7 @@ function renderizarDicas() {
         <div class="tip-body">
           <h4>${d.titulo} <span class="pro-tag-inline">VIP</span></h4>
           <p>${d.descricao}</p>
+          ${d.acaoHtml || ""}
         </div>
       `;
       gridDicas.appendChild(div);
@@ -2361,11 +2384,15 @@ function atualizarInterfacePro() {
 
   const badgeUser = document.getElementById("badgeUsuarioPro");
   const badgeGratis = document.getElementById("badgeUsuarioGratis");
+  const userAvatar = document.getElementById("userAvatar");
   if (badgeUser) {
     badgeUser.style.display = isPro && usuarioLogado ? "inline-block" : "none";
   }
   if (badgeGratis) {
     badgeGratis.style.display = !isPro && usuarioLogado ? "inline-block" : "none";
+  }
+  if (userAvatar) {
+    userAvatar.classList.toggle("pro-avatar", isPro && Boolean(usuarioLogado));
   }
 
   // Banner promocional estilo Spotify (aparece apenas no Modo Grátis, some no Modo Pago)
@@ -2421,6 +2448,9 @@ function renderizarSecaoPro() {
         </span>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a class="btn btn-spotify-green btn-sm" href="https://wa.me/5511965491502?text=Ol%C3%A1!%20Sou%20membro%20PoupaMais%20PRO%20e%20gostaria%20de%20atendimento%20priorit%C3%A1rio." target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
+          ⚡ Suporte Prioritário VIP
+        </a>
         <button class="btn btn-outline-danger btn-sm" onclick="solicitarCancelamentoPro()">
           Voltar para o Modo Grátis
         </button>
@@ -2485,7 +2515,7 @@ function renderizarProjecaoPro(receitasMes, despesasMes) {
     container.innerHTML = `
       <div class="pro-locked-box">
         <h4>🔒 Simulador de Riqueza & Projeção Futura Bloqueado</h4>
-        <p>Descubra quanto dinheiro você terá acumulado em <strong>6 meses, 1 ano e 2 anos</strong> com base nas suas economias reais e rendimento estimado de 100% do CDI.</p>
+        <p>Descubra quanto dinheiro você terá acumulado em <strong>6 meses, 1 ano, 2 anos e 5 anos</strong> simulando aportes reais a 100% do CDI.</p>
         <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
           👑 Desbloquear com PoupaMais PRO (R$ 10,00/mês)
         </button>
@@ -2494,53 +2524,99 @@ function renderizarProjecaoPro(receitasMes, despesasMes) {
     return;
   }
 
-  const economiaMensal = Math.max(receitasMes - despesasMes, 0);
-  const taxaMensalCdi = 0.0085; // ~0,85% ao mês (~10,7% ao ano)
+  const economiaReal = Math.max(receitasMes - despesasMes, 0);
+  const aporteInicial = economiaReal > 0 ? economiaReal : 300;
 
-  function calcularMontanteFuturo(aporteMensal, meses) {
-    if (aporteMensal <= 0) return 0;
+  container.innerHTML = `
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+      ${economiaReal > 0
+        ? `Sua economia real neste mês foi de <strong class="text-success">${formatarMoeda(economiaReal)}</strong>. Ajuste abaixo para simular quanto você pode acumular:`
+        : `Simule abaixo quanto seu dinheiro pode render guardando um valor mensal:`}
+    </p>
+    <div class="simulador-controles">
+      <div class="simulador-campo">
+        <label for="simuladorAporteInput">Quanto guardar por mês (R$):</label>
+        <input type="number" id="simuladorAporteInput" min="10" step="50" value="${aporteInicial.toFixed(2)}" oninput="recalcularSimuladorPro()">
+      </div>
+      <div class="simulador-campo">
+        <label for="selectSimuladorTaxa">Onde investir (Rendimento):</label>
+        <select id="selectSimuladorTaxa" onchange="recalcularSimuladorPro()">
+          <option value="0.0085" selected>CDB / Tesouro Selic 100% CDI (~0,85%/mês)</option>
+          <option value="0.0094">CDB Turbinado 110% CDI (~0,94%/mês)</option>
+          <option value="0.0050">Poupança Tradicional (~0,50%/mês)</option>
+        </select>
+      </div>
+    </div>
+    <div id="gridResultadoSimuladorPro" class="projection-grid"></div>
+  `;
+
+  recalcularSimuladorPro();
+}
+
+function recalcularSimuladorPro() {
+  const grid = document.getElementById("gridResultadoSimuladorPro");
+  const inputAporte = document.getElementById("simuladorAporteInput");
+  const selectTaxa = document.getElementById("selectSimuladorTaxa");
+  if (!grid || !inputAporte || !selectTaxa) return;
+
+  const aporteMensal = Math.max(parseFloat(inputAporte.value) || 0, 0);
+  const taxaMensal = parseFloat(selectTaxa.value) || 0.0085;
+
+  function calcularMontanteFuturo(aporte, meses) {
+    if (aporte <= 0) return 0;
     let total = 0;
     for (let i = 0; i < meses; i++) {
-      total = (total + aporteMensal) * (1 + taxaMensalCdi);
+      total = (total + aporte) * (1 + taxaMensal);
     }
     return total;
   }
 
-  const total6m = calcularMontanteFuturo(economiaMensal, 6);
-  const total1a = calcularMontanteFuturo(economiaMensal, 12);
-  const total2a = calcularMontanteFuturo(economiaMensal, 24);
+  const periodos = [
+    { label: "Em 6 Meses", meses: 6 },
+    { label: "Em 1 Ano (12 meses)", meses: 12 },
+    { label: "Em 2 Anos (24 meses)", meses: 24 },
+    { label: "Em 5 Anos (60 meses)", meses: 60 }
+  ];
 
-  if (economiaMensal <= 0) {
-    container.innerHTML = `
-      <p style="color: var(--text-muted); font-size: 0.92rem; padding: 12px 0;">
-        💡 Sua economia líquida neste mês está zerada ou negativa (${formatarMoeda(receitasMes - despesasMes)}). Cadastre receitas maiores que suas despesas para visualizar a projeção de crescimento em 6 meses, 1 ano e 2 anos!
-      </p>
-    `;
+  grid.innerHTML = periodos
+    .map((p) => {
+      const total = calcularMontanteFuturo(aporteMensal, p.meses);
+      const rendimento = Math.max(total - aporteMensal * p.meses, 0);
+      return `
+        <div class="projection-item">
+          <span>${p.label}</span>
+          <strong>${formatarMoeda(total)}</strong>
+          <small>Juros ganhos: +${formatarMoeda(rendimento)}</small>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function criarMetaReservaRapida(valorAlvo) {
+  if (!usuarioEhPro()) {
+    abrirModalOfertaSpotify();
     return;
   }
 
-  container.innerHTML = `
-    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
-      Mantendo sua economia mensal atual de <strong class="text-success">${formatarMoeda(economiaMensal)}</strong> aplicada a ~100% do CDI (0,85%/mês):
-    </p>
-    <div class="projection-grid">
-      <div class="projection-item">
-        <span>Em 6 Meses</span>
-        <strong>${formatarMoeda(total6m)}</strong>
-        <small>Rendimento est.: +${formatarMoeda(Math.max(total6m - economiaMensal * 6, 0))}</small>
-      </div>
-      <div class="projection-item">
-        <span>Em 1 Ano (12 meses)</span>
-        <strong>${formatarMoeda(total1a)}</strong>
-        <small>Rendimento est.: +${formatarMoeda(Math.max(total1a - economiaMensal * 12, 0))}</small>
-      </div>
-      <div class="projection-item">
-        <span>Em 2 Anos (24 meses)</span>
-        <strong>${formatarMoeda(total2a)}</strong>
-        <small>Rendimento est.: +${formatarMoeda(Math.max(total2a - economiaMensal * 24, 0))}</small>
-      </div>
-    </div>
-  `;
+  const jaExiste = metas.some((m) => m.titulo.toLowerCase().includes("reserva"));
+  if (jaExiste) {
+    navegarPara("metas");
+    mostrarToast("Você já possui uma meta de Reserva! Confira na aba Metas Financeiras.", "info");
+    return;
+  }
+
+  metas.push({
+    id: "m_" + Date.now(),
+    titulo: "Reserva de Emergência (6 meses)",
+    valorTotal: Number(valorAlvo) || 6000,
+    valorAtual: 0,
+    dataLimite: ""
+  });
+  salvarMetasStorage();
+  atualizarTodaAplicacao();
+  navegarPara("metas");
+  mostrarToast(`Meta de Reserva de Emergência (${formatarMoeda(valorAlvo)}) criada com sucesso!`, "success");
 }
 
 function exportarExtratoCSV() {
@@ -2977,15 +3053,15 @@ function alternarTemaVip() {
 }
 
 // Relatório PDF / Impressão Limpa (Exclusivo Modo Pago)
-function imprimirRelatorioPDF() {
+function imprimirRelatorioPDF(secao = "historico") {
   if (!usuarioEhPro()) {
     mostrarToast("🖨️ Impressão e Relatório PDF são exclusivos do Modo Pago (R$ 10,00/mês)!", "warning");
     abrirModalOfertaSpotify();
     return;
   }
 
-  navegarPara("historico");
+  navegarPara(secao);
   setTimeout(() => {
     window.print();
-  }, 200);
+  }, 250);
 }

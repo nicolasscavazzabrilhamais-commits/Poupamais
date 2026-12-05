@@ -422,9 +422,17 @@
               <h2>Limite de Gastos Mensal (Teto de Orçamento)</h2>
               <span class="card-subtitle">Receba avisos visuais automáticos caso suas despesas ultrapassem sua meta de gastos</span>
             </div>
-            <button class="btn btn-outline-dark" onclick="abrirModalLimite()">
-              ⚙️ Ajustar Limite Mensal
-            </button>
+            <div class="header-btns">
+              <button class="btn btn-pro-outline btn-sm" onclick="exportarExtratoCSV()" title="Exportar movimentações para Excel/CSV (Benefício PRO)">
+                📥 Exportar CSV <span class="pro-tag-inline">PRO</span>
+              </button>
+              <button class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF('relatorios')" title="Imprimir ou Salvar Relatório em PDF (Benefício PRO)">
+                🖨️ Relatório PDF <span class="pro-tag-inline">PRO</span>
+              </button>
+              <button class="btn btn-outline-dark" onclick="abrirModalLimite()">
+                ⚙️ Ajustar Limite Mensal
+              </button>
+            </div>
           </div>
 
           <div class="budget-status-row">

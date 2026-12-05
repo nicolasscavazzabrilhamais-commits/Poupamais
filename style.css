@@ -2496,3 +2496,127 @@ body.tema-vip-escuro .tip-card-vip {
     border: 1px solid #cbd5e1 !important;
   }
 }
+
+/* ============================================================
+   19. POLIMENTO COMPLETO DO TEMA ESCURO VIP & SIMULADOR INTERATIVO
+   ============================================================ */
+
+.user-avatar.pro-avatar {
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.simulador-controles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  background-color: var(--bg-body);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .simulador-controles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.simulador-campo label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.simulador-campo input,
+.simulador-campo select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  background-color: #ffffff;
+  color: var(--text-main);
+}
+
+/* Cobertura completa do Tema Escuro VIP (Spotify Dark Mode) */
+body.tema-vip-escuro .btn-outline-dark,
+body.tema-vip-escuro .btn-secondary {
+  background-color: #242424;
+  border-color: #3f3f46;
+  color: #f8fafc;
+}
+
+body.tema-vip-escuro .btn-outline-dark:hover,
+body.tema-vip-escuro .btn-secondary:hover {
+  background-color: #333333;
+  border-color: #52525b;
+}
+
+body.tema-vip-escuro .btn-pro-outline {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+
+body.tema-vip-escuro .recent-item,
+body.tema-vip-escuro .goal-mini-item,
+body.tema-vip-escuro .budget-stat,
+body.tema-vip-escuro .simulador-controles,
+body.tema-vip-escuro .diagnosis-content,
+body.tema-vip-escuro .pix-box,
+body.tema-vip-escuro .auth-tabs {
+  background-color: #222222;
+  border-color: #333333;
+  color: #f8fafc;
+}
+
+body.tema-vip-escuro .auth-tab-btn {
+  color: #a3a3a3;
+}
+
+body.tema-vip-escuro .auth-tab-btn.active {
+  background-color: #1db954;
+  color: #000000;
+}
+
+body.tema-vip-escuro .transaction-table th {
+  background-color: #202020;
+  color: #d4d4d8;
+  border-bottom-color: #333333;
+}
+
+body.tema-vip-escuro .transaction-table td {
+  border-bottom-color: #2a2a2a;
+  color: #f4f4f5;
+}
+
+body.tema-vip-escuro .transaction-table tbody tr:hover {
+  background-color: #242424;
+}
+
+body.tema-vip-escuro .badge-tag {
+  background-color: #2a2a2a;
+  color: #e4e4e7;
+}
+
+body.tema-vip-escuro .progress-bar-container,
+body.tema-vip-escuro .ranking-bar-bg {
+  background-color: #2e2e2e;
+}
+
+body.tema-vip-escuro .pricing-price,
+body.tema-vip-escuro .stat-num,
+body.tema-vip-escuro .goal-current-val {
+  color: #ffffff;
+}
+
+body.tema-vip-escuro .btn-free-mode {
+  background-color: rgba(29, 185, 84, 0.16);
+  border-color: #1db954;
+  color: #1ed760;
+}
