@@ -10,8 +10,10 @@ const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
 const STORAGE_KEY_CODIGOS_PRO = "poupamais_codigos_pro_v1";
 const LIMITE_METAS_GRATIS = 2;
 const PRECO_PRO_MENSAL = 9.99;
+const PRECO_ULTRA_MENSAL = 19.99;
 const DESCONTO_PIX_PERCENTUAL = 0.05;
 const PRECO_PRO_PIX = Number((PRECO_PRO_MENSAL * (1 - DESCONTO_PIX_PERCENTUAL)).toFixed(2)); // R$ 9,49 (5% OFF)
+const PRECO_ULTRA_PIX = Number((PRECO_ULTRA_MENSAL * (1 - DESCONTO_PIX_PERCENTUAL)).toFixed(2)); // R$ 18,99 (5% OFF)
 const CHAVE_PIX_PRO = "11965491502";
 const CHAVE_PIX_EMV = "+5511965491502";
 
@@ -29,6 +31,12 @@ let temaEscuroVip = false;
 let layoutMenu = "topo";
 let recuperacaoAtiva = null;
 let codigoProGeradoAtual = "";
+let planoCheckoutSelecionado = "pro";
+let trilhaProgresso = {};
+let trilhaFaseAtivaId = null;
+let trilhaQuestaoAtualIdx = 0;
+let trilhaAcertosSessao = 0;
+let trilhaRespostaAtual = null;
 
 // Instâncias dos Gráficos (Chart.js)
 let chartCategoriasInstancia = null;
@@ -118,6 +126,13 @@ function carregarDadosStorage() {
 
   const salvoLayout = localStorage.getItem(obterChaveStorage("layout_menu"));
   layoutMenu = salvoLayout === "lateral" ? "lateral" : "topo";
+
+  try {
+    const salvoTrilha = localStorage.getItem(obterChaveStorage("trilha_ultra"));
+    trilhaProgresso = salvoTrilha ? JSON.parse(salvoTrilha) : {};
+  } catch (e) {
+    trilhaProgresso = {};
+  }
 }
 
 function salvarTransacoesStorage() {
@@ -136,8 +151,16 @@ function salvarAssinaturaStorage() {
   localStorage.setItem(obterChaveStorage("assinatura"), JSON.stringify(assinaturaPro));
 }
 
+function salvarTrilhaProgressoStorage() {
+  localStorage.setItem(obterChaveStorage("trilha_ultra"), JSON.stringify(trilhaProgresso));
+}
+
 function usuarioEhPro() {
   return Boolean(assinaturaPro && assinaturaPro.ativo);
+}
+
+function usuarioEhUltraPro() {
+  return Boolean(assinaturaPro && assinaturaPro.ativo && assinaturaPro.nivel === "ultra");
 }
 
 /* ============================================================
@@ -183,7 +206,7 @@ function navegarPara(secaoId) {
   if (targetView) targetView.classList.add("active");
 
   const botoes = document.querySelectorAll(".nav-menu .nav-item");
-  const indice = ["dashboard", "historico", "metas", "relatorios", "dicas", "pro"].indexOf(secaoId);
+  const indice = ["dashboard", "historico", "metas", "relatorios", "dicas", "pro", "trilha"].indexOf(secaoId);
   if (indice !== -1 && botoes[indice]) {
     botoes[indice].classList.add("active");
   }
@@ -196,6 +219,8 @@ function navegarPara(secaoId) {
     renderizarDicas();
   } else if (secaoId === "pro") {
     renderizarSecaoPro();
+  } else if (secaoId === "trilha") {
+    renderizarTrilhaUltra();
   }
 }
 
@@ -213,6 +238,7 @@ function atualizarTodaAplicacao() {
   renderizarRelatorios();
   renderizarDicas();
   renderizarSecaoPro();
+  renderizarTrilhaUltra();
   filtrarTransacoes();
 }
 
@@ -2394,7 +2420,9 @@ function inicializarModoPago() {
 
 function atualizarInterfacePro() {
   const isPro = usuarioEhPro();
+  const isUltra = usuarioEhUltraPro();
   document.body.classList.toggle("modo-pro-ativo", isPro);
+  document.body.classList.toggle("modo-ultra-ativo", isUltra);
   atualizarInterfaceLayout();
 
   const btnModoGratis = document.getElementById("btnModoGratisBadge");
@@ -2405,15 +2433,20 @@ function atualizarInterfacePro() {
   const btnPro = document.getElementById("btnAssinarPro");
   const txtPro = document.getElementById("txtBtnAssinarPro");
   if (btnPro && txtPro) {
-    if (isPro) {
+    btnPro.classList.remove("pro-ativo", "ultra-ativo");
+    if (isUltra) {
+      btnPro.classList.add("pro-ativo", "ultra-ativo");
+      txtPro.textContent = "⚡ Ultra PRO Ativo";
+      btnPro.title = "Acessar Trilha Ultra e gerenciar assinatura Ultra PRO";
+      btnPro.onclick = () => navegarPara("trilha");
+    } else if (isPro) {
       btnPro.classList.add("pro-ativo");
       txtPro.textContent = "Membro PRO Ativo";
       btnPro.title = "Gerenciar sua assinatura PoupaMais PRO";
       btnPro.onclick = () => navegarPara("pro");
     } else {
-      btnPro.classList.remove("pro-ativo");
       txtPro.textContent = "Seja PRO (R$ 9,99/mês)";
-      btnPro.title = "Assinar PoupaMais PRO por R$ 9,99/mês (ou R$ 9,49 no Pix)";
+      btnPro.title = "Assinar PoupaMais PRO (R$ 9,99) ou Ultra PRO (R$ 19,99)";
       btnPro.onclick = () => abrirModalPagamentoPro();
     }
   }
@@ -2481,11 +2514,13 @@ function atualizarInterfacePro() {
 function renderizarSecaoPro() {
   const banner = document.getElementById("bannerStatusAssinatura");
   const btnPlanoAcao = document.getElementById("btnPlanoProAcao");
+  const btnPlanoUltra = document.getElementById("btnPlanoUltraAcao");
   const btnPlanoGratis = document.getElementById("btnPlanoGratisStatus");
   const cardGratis = document.getElementById("cardPlanoGratis");
   if (!banner) return;
 
   const isPro = usuarioEhPro();
+  const isUltra = usuarioEhUltraPro();
 
   if (cardGratis) {
     cardGratis.style.borderColor = isPro ? "var(--border)" : "var(--primary)";
@@ -2498,17 +2533,22 @@ function renderizarSecaoPro() {
 
     const valorPago = assinaturaPro.valorMensal === 0
       ? "Acesso VIP por Código"
-      : `${assinaturaPro.valorMensal ? formatarMoeda(assinaturaPro.valorMensal) : "R$ 9,99"}/mês`;
+      : `${assinaturaPro.valorMensal ? formatarMoeda(assinaturaPro.valorMensal) : (isUltra ? "R$ 19,99" : "R$ 9,99")}/mês`;
     banner.classList.add("ativo");
     banner.innerHTML = `
       <div>
-        <h2 style="margin-bottom: 4px;">👑 Assinatura PoupaMais PRO Ativa!</h2>
-        <p>Você possui acesso total a todos os benefícios VIP (${valorPago}).</p>
+        <h2 style="margin-bottom: 4px;">${isUltra ? "⚡ Assinatura PoupaMais Ultra PRO Ativa!" : "👑 Assinatura PoupaMais PRO Ativa!"}</h2>
+        <p>${isUltra
+          ? `Você possui acesso completo ao PRO + Trilha "Como Economizar Mais" com 60 questões (${valorPago}).`
+          : `Você possui acesso total a todos os benefícios VIP (${valorPago}). Evolua para o Ultra PRO para liberar a Trilha com 60 questões.`}</p>
         <span style="font-size: 0.82rem; display: inline-block; margin-top: 6px;">
           Ativado em: <strong>${inicio}</strong> • Próxima renovação: <strong>${renova}</strong> • Pagamento via: <strong>${escapeHtml(metodo)}</strong>
         </span>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        ${isUltra
+          ? `<button type="button" class="btn btn-ultra-vip btn-sm" onclick="navegarPara('trilha')">🎓 Abrir Trilha Ultra</button>`
+          : `<button type="button" class="btn btn-ultra-vip btn-sm" onclick="abrirModalPagamentoPro('pix', 'ultra')">⚡ Ir para Ultra PRO (R$ 18,99 Pix)</button>`}
         <a class="btn btn-spotify-green btn-sm" href="https://wa.me/5511965491502?text=Ol%C3%A1!%20Sou%20membro%20PoupaMais%20PRO%20e%20gostaria%20de%20atendimento%20priorit%C3%A1rio." target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
           ⚡ Suporte Prioritário VIP
         </a>
@@ -2519,8 +2559,19 @@ function renderizarSecaoPro() {
     `;
 
     if (btnPlanoAcao) {
-      btnPlanoAcao.textContent = "✅ Plano PRO Ativo na sua Conta";
+      btnPlanoAcao.textContent = isUltra ? "✅ Incluso no Ultra PRO" : "✅ Plano PRO Ativo na sua Conta";
       btnPlanoAcao.disabled = true;
+    }
+    if (btnPlanoUltra) {
+      if (isUltra) {
+        btnPlanoUltra.textContent = "✅ Plano Ultra PRO Ativo • Abrir Trilha";
+        btnPlanoUltra.disabled = false;
+        btnPlanoUltra.onclick = () => navegarPara("trilha");
+      } else {
+        btnPlanoUltra.textContent = "⚡ Fazer Upgrade para Ultra PRO (R$ 18,99 Pix)";
+        btnPlanoUltra.disabled = false;
+        btnPlanoUltra.onclick = () => abrirModalPagamentoPro("pix", "ultra");
+      }
     }
     if (btnPlanoGratis) {
       btnPlanoGratis.textContent = "🆓 Voltar para o Modo Grátis (R$ 0,00)";
@@ -2533,17 +2584,27 @@ function renderizarSecaoPro() {
     banner.innerHTML = `
       <div>
         <h2 style="margin-bottom: 4px;">🆓 Você está no Modo Grátis do PoupaMais</h2>
-        <p>Use gratuitamente os recursos essenciais para sempre ou evolua para o <strong>PoupaMais PRO por R$ 9,99/mês</strong> (ou <strong>R$ 9,49 no Pix</strong> com 5% OFF) para liberar todos os recursos VIP.</p>
+        <p>Use gratuitamente os recursos essenciais ou evolua para o <strong>PRO (R$ 9,99/mês)</strong> ou <strong>Ultra PRO + Trilha (R$ 19,99/mês)</strong>.</p>
       </div>
-      <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
-        👑 Assinar PRO — R$ 9,99/mês (R$ 9,49 Pix)
-      </button>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro('pix', 'pro')">
+          👑 PRO — R$ 9,49 Pix
+        </button>
+        <button class="btn btn-ultra-vip" onclick="abrirModalPagamentoPro('pix', 'ultra')">
+          ⚡ Ultra PRO + Trilha — R$ 18,99 Pix
+        </button>
+      </div>
     `;
 
     if (btnPlanoAcao) {
       btnPlanoAcao.textContent = "👑 Assinar PoupaMais PRO — R$ 9,99/mês (R$ 9,49 Pix)";
       btnPlanoAcao.disabled = false;
-      btnPlanoAcao.onclick = () => abrirModalPagamentoPro();
+      btnPlanoAcao.onclick = () => abrirModalPagamentoPro("pix", "pro");
+    }
+    if (btnPlanoUltra) {
+      btnPlanoUltra.textContent = "⚡ Assinar Ultra PRO (R$ 18,99 Pix)";
+      btnPlanoUltra.disabled = false;
+      btnPlanoUltra.onclick = () => abrirModalPagamentoPro("pix", "ultra");
     }
     if (btnPlanoGratis) {
       btnPlanoGratis.textContent = "✅ Modo Grátis Ativo — Ir para o Dashboard";
@@ -2768,8 +2829,11 @@ function gerarPayloadPixEMV(chaveEmv, valorReais, txid = "PMPRO949") {
 function renderizarQrCodePix() {
   const container = document.getElementById("pixQrCodeContainer");
   const inputPix = document.getElementById("inputCodigoPix");
-  const txid = "PMPRO" + String(Date.now()).slice(-6);
-  const payloadPix = gerarPayloadPixEMV(CHAVE_PIX_EMV, PRECO_PRO_PIX, txid);
+  const ehUltra = planoCheckoutSelecionado === "ultra";
+  const valorPix = ehUltra ? PRECO_ULTRA_PIX : PRECO_PRO_PIX;
+  const valorPixFmt = formatarMoeda(valorPix);
+  const txid = (ehUltra ? "PMULTRA" : "PMPRO") + String(Date.now()).slice(-6);
+  const payloadPix = gerarPayloadPixEMV(CHAVE_PIX_EMV, valorPix, txid);
 
   if (inputPix) {
     inputPix.value = payloadPix;
@@ -2783,10 +2847,10 @@ function renderizarQrCodePix() {
         qr.make();
         container.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
       } catch (e) {
-        container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 9,49</div>`;
+        container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>${valorPixFmt}</div>`;
       }
     } else {
-      container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>R$ 9,49</div>`;
+      container.innerHTML = `<div class="pix-qr-inner">PIX<br>${CHAVE_PIX_PRO}<br>${valorPixFmt}</div>`;
     }
   }
 }
@@ -2803,12 +2867,19 @@ function revelarQrCodePix() {
   if (acoesPix) acoesPix.style.display = "flex";
 }
 
-function abrirModalPagamentoPro(abaInicial = "pix") {
-  if (usuarioEhPro()) {
-    navegarPara("pro");
-    mostrarToast("Sua assinatura PoupaMais PRO já está ativa!", "info");
+function abrirModalPagamentoPro(abaInicial = "pix", planoAlvo = "pro") {
+  if (usuarioEhUltraPro()) {
+    navegarPara("trilha");
+    mostrarToast("Sua assinatura PoupaMais Ultra PRO já está ativa!", "info");
     return;
   }
+  if (usuarioEhPro() && planoAlvo !== "ultra") {
+    navegarPara("pro");
+    mostrarToast("Você já é PRO! Se desejar a Trilha de 60 questões, escolha Ultra PRO.", "info");
+    return;
+  }
+
+  planoCheckoutSelecionado = planoAlvo === "ultra" ? "ultra" : "pro";
 
   const avisoLogin = document.getElementById("avisoLoginCheckoutPro");
   if (avisoLogin) {
@@ -2828,12 +2899,12 @@ function abrirModalPagamentoPro(abaInicial = "pix") {
   if (acoesPix) acoesPix.style.display = "none";
   if (btnGerar) {
     btnGerar.disabled = false;
-    btnGerar.textContent = "💠 Já paguei o Pix (R$ 9,49) — Gerar Código";
   }
 
   const erroCod = document.getElementById("erroCodigoAcessoPro");
   if (erroCod) erroCod.textContent = "";
 
+  atualizarTextosModalCheckout();
   alternarFormaPagamento(abaInicial);
   limparErrosCartaoPro();
 
@@ -2862,19 +2933,33 @@ function alternarFormaPagamento(tipo) {
 
   if (tipo === "pix") {
     if (tabPix) tabPix.classList.add("active");
+    const ehUltra = planoCheckoutSelecionado === "ultra";
+    const precoMensal = ehUltra ? PRECO_ULTRA_MENSAL : PRECO_PRO_MENSAL;
+    const precoPix = ehUltra ? PRECO_ULTRA_PIX : PRECO_PRO_PIX;
+    const precoMensalFmt = formatarMoeda(precoMensal);
+    const precoPixFmt = formatarMoeda(precoPix);
+
     if (painelPix) painelPix.style.display = "block";
-    if (priceEl) priceEl.innerHTML = `<del style="font-size: 0.85rem; color: #94a3b8; margin-right: 4px;">R$ 9,99</del> R$ 9,49<span> (5% OFF)</span>`;
-    if (subEl) subEl.textContent = "5% de desconto pagando via Pix • Acesso imediato";
+    if (priceEl) priceEl.innerHTML = `<del style="font-size: 0.85rem; color: #94a3b8; margin-right: 4px;">${precoMensalFmt}</del> ${precoPixFmt}<span> (5% OFF)</span>`;
+    if (subEl) subEl.textContent = ehUltra
+      ? "Ultra PRO + Trilha • 5% OFF no Pix • Acesso imediato"
+      : "5% de desconto pagando via Pix • Acesso imediato";
   } else if (tipo === "codigo") {
+    const ehUltra = planoCheckoutSelecionado === "ultra";
+    const precoPixFmt = formatarMoeda(ehUltra ? PRECO_ULTRA_PIX : PRECO_PRO_PIX);
     if (tabCodigo) tabCodigo.classList.add("active");
     if (painelCodigo) painelCodigo.style.display = "block";
-    if (priceEl) priceEl.innerHTML = `R$ 9,49<span> (Pix 5% OFF)</span>`;
-    if (subEl) subEl.textContent = "Insira o código gerado após o pagamento via Pix";
+    if (priceEl) priceEl.innerHTML = `${precoPixFmt}<span> (Pix 5% OFF)</span>`;
+    if (subEl) subEl.textContent = "Insira o código gerado após o pagamento via Pix (PRO ou Ultra PRO)";
   } else {
+    const ehUltra = planoCheckoutSelecionado === "ultra";
+    const precoMensalFmt = formatarMoeda(ehUltra ? PRECO_ULTRA_MENSAL : PRECO_PRO_MENSAL);
     if (tabCartao) tabCartao.classList.add("active");
     if (painelCartao) painelCartao.style.display = "block";
-    if (priceEl) priceEl.innerHTML = `R$ 9,99<span>/mês</span>`;
-    if (subEl) subEl.textContent = "Cancele quando quiser • Acesso imediato aos benefícios";
+    if (priceEl) priceEl.innerHTML = `${precoMensalFmt}<span>/mês</span>`;
+    if (subEl) subEl.textContent = ehUltra
+      ? "Ultra PRO + Trilha • Cancele quando quiser"
+      : "Cancele quando quiser • Acesso imediato aos benefícios";
   }
 }
 
@@ -2905,7 +2990,8 @@ function copiarCodigoPix() {
   if (!input) return;
   input.select();
   input.setSelectionRange(0, 99999);
-  copiarTextoSeguro(input.value, "Pix Copia e Cola de R$ 9,49 (5% OFF) copiado!");
+  const valorPixFmt = formatarMoeda(planoCheckoutSelecionado === "ultra" ? PRECO_ULTRA_PIX : PRECO_PRO_PIX);
+  copiarTextoSeguro(input.value, `Pix Copia e Cola de ${valorPixFmt} (5% OFF) copiado!`);
 }
 
 function obterCodigosProSalvos() {
@@ -2929,14 +3015,18 @@ function confirmarPixEGerarCodigo() {
   }
 
   setTimeout(() => {
+    const ehUltra = planoCheckoutSelecionado === "ultra";
     const bloco1 = Math.floor(1000 + Math.random() * 9000);
     const bloco2 = Math.floor(1000 + Math.random() * 9000);
-    const codigo = `PMPRO-${bloco1}-${bloco2}`;
+    const prefixo = ehUltra ? "PMULTRA" : "PMPRO";
+    const valorPix = ehUltra ? PRECO_ULTRA_PIX : PRECO_PRO_PIX;
+    const codigo = `${prefixo}-${bloco1}-${bloco2}`;
 
     const codigos = obterCodigosProSalvos();
     codigos.push({
       codigo: codigo,
-      valor: PRECO_PRO_PIX,
+      plano: ehUltra ? "ultra" : "pro",
+      valor: valorPix,
       chavePix: CHAVE_PIX_PRO,
       criadoEm: new Date().toISOString(),
       usado: false
@@ -2947,16 +3037,22 @@ function confirmarPixEGerarCodigo() {
 
     const boxGerado = document.getElementById("boxCodigoAcessoGerado");
     const txtGerado = document.getElementById("txtCodigoProGerado");
+    const txtTituloCodigo = document.getElementById("txtTituloCodigoGerado");
     const acoesPix = document.getElementById("acoesPixAntesConfirmar");
     const inputCodigo = document.getElementById("inputCodigoAcessoPro");
 
+    if (txtTituloCodigo) {
+      txtTituloCodigo.textContent = ehUltra
+        ? "⚡ Pix Recebido! Código Ultra PRO Gerado:"
+        : "🔓 Pix Recebido! Código de Acesso PRO Gerado:";
+    }
     if (txtGerado) txtGerado.textContent = codigo;
     if (boxGerado) boxGerado.style.display = "block";
     if (acoesPix) acoesPix.style.display = "none";
     if (inputCodigo) inputCodigo.value = codigo;
 
     tocarSomChamativo("deposito");
-    mostrarToast(`Pix confirmado! Seu código de acesso PRO é ${codigo}`, "success");
+    mostrarToast(`Pix confirmado! Seu código ${ehUltra ? "Ultra PRO" : "PRO"} é ${codigo}`, "success");
   }, 700);
 }
 
@@ -2990,14 +3086,21 @@ function validarEAtivarCodigoPro(event) {
 }
 
 const CODIGOS_PRO_VIP = ["PMPRO-VIP-2026"];
+const CODIGOS_ULTRA_VIP = ["PMULTRA-VIP-2026"];
 
 function resgatarCodigoPro(codigoDigitado) {
   const codigoLimpo = codigoDigitado.trim().toUpperCase();
 
-  // Código VIP especial do proprietário
+  // Códigos VIP especiais
+  if (CODIGOS_ULTRA_VIP.includes(codigoLimpo)) {
+    document.getElementById("painelPagCodigo")?.reset();
+    confirmarPagamentoPro(`Código Ultra VIP (${codigoLimpo})`, 0, "ultra");
+    return true;
+  }
+
   if (CODIGOS_PRO_VIP.includes(codigoLimpo)) {
     document.getElementById("painelPagCodigo")?.reset();
-    confirmarPagamentoPro(`Código VIP (${codigoLimpo})`, 0);
+    confirmarPagamentoPro(`Código VIP (${codigoLimpo})`, 0, "pro");
     return true;
   }
 
@@ -3008,13 +3111,21 @@ function resgatarCodigoPro(codigoDigitado) {
     return false;
   }
 
+  const nivelRegistro = registro.plano === "ultra" || registro.codigo.toUpperCase().startsWith("PMULTRA-")
+    ? "ultra"
+    : "pro";
+
   registro.usado = true;
   registro.usadoEm = new Date().toISOString();
   registro.usuarioId = usuarioLogado ? usuarioLogado.id : "visitante";
   salvarCodigosProSalvos(codigos);
 
   document.getElementById("painelPagCodigo")?.reset();
-  confirmarPagamentoPro(`Pix 5% OFF (${CHAVE_PIX_PRO}) • Código ${registro.codigo}`, registro.valor || PRECO_PRO_PIX);
+  confirmarPagamentoPro(
+    `Pix 5% OFF (${CHAVE_PIX_PRO}) • Código ${registro.codigo}`,
+    registro.valor || (nivelRegistro === "ultra" ? PRECO_ULTRA_PIX : PRECO_PRO_PIX),
+    nivelRegistro
+  );
   return true;
 }
 
@@ -3059,17 +3170,22 @@ function confirmarPagamentoCartao(event) {
   if (erro) return;
 
   const ultimos4 = numero.slice(-4);
+  const nivelCartao = planoCheckoutSelecionado === "ultra" ? "ultra" : "pro";
+  const valorCartao = nivelCartao === "ultra" ? PRECO_ULTRA_MENSAL : PRECO_PRO_MENSAL;
   document.getElementById("painelPagCartao")?.reset();
-  confirmarPagamentoPro(`Cartão final ${ultimos4}`, PRECO_PRO_MENSAL);
+  confirmarPagamentoPro(`Cartão final ${ultimos4}`, valorCartao, nivelCartao);
 }
 
-function confirmarPagamentoPro(metodoPagamento, valorCobrado = PRECO_PRO_MENSAL) {
+function confirmarPagamentoPro(metodoPagamento, valorCobrado = PRECO_PRO_MENSAL, nivel = null) {
   const agora = new Date();
   const renova = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const nivelFinal = nivel === "ultra" || (!nivel && planoCheckoutSelecionado === "ultra") ? "ultra" : "pro";
+  const nomePlano = nivelFinal === "ultra" ? "PoupaMais Ultra PRO" : "PoupaMais PRO";
 
   assinaturaPro = {
     ativo: true,
-    plano: "PoupaMais PRO",
+    plano: nomePlano,
+    nivel: nivelFinal,
     valorMensal: valorCobrado,
     metodoPagamento: metodoPagamento,
     inicioEm: agora.toISOString(),
@@ -3081,28 +3197,36 @@ function confirmarPagamentoPro(metodoPagamento, valorCobrado = PRECO_PRO_MENSAL)
   atualizarTodaAplicacao();
 
   const msgToast = valorCobrado === 0
-    ? "🎉 Código VIP ativado! Você agora é PoupaMais PRO!"
-    : `🎉 Pagamento de ${formatarMoeda(valorCobrado)} confirmado! Você agora é PoupaMais PRO!`;
+    ? `🎉 Código VIP ativado! Você agora é ${nomePlano}!`
+    : `🎉 Pagamento de ${formatarMoeda(valorCobrado)} confirmado! Você agora é ${nomePlano}!`;
   mostrarToast(msgToast, "success");
   dispararNotificacaoChamativa("deposito", {
-    tituloPersonalizado: "👑 BEM-VINDO AO POUPAMAIS PRO!",
+    tituloPersonalizado: nivelFinal === "ultra" ? "⚡ BEM-VINDO AO POUPAMAIS ULTRA PRO!" : "👑 BEM-VINDO AO POUPAMAIS PRO!",
     valor: valorCobrado > 0 ? valorCobrado : undefined,
-    descricaoPersonalizada: "Modo PRO ativado! Metas ilimitadas, Tema Escuro VIP, Exportação CSV/PDF, Simulador de Riqueza e Dicas VIP desbloqueados."
+    descricaoPersonalizada: nivelFinal === "ultra"
+      ? "Ultra PRO ativado! Tudo do PRO + Trilha 'Como Economizar Mais' com 3 fases de 20 questões desbloqueada."
+      : "Modo PRO ativado! Metas ilimitadas, Tema Escuro VIP, Exportação CSV/PDF, Simulador de Riqueza e Dicas VIP desbloqueados."
   });
+
+  if (nivelFinal === "ultra") {
+    navegarPara("trilha");
+  }
 }
 
 function solicitarCancelamentoPro() {
-  document.getElementById("confirmTitulo").textContent = "Cancelar Assinatura PoupaMais PRO";
-  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 9,99/mês? Você perderá o acesso à exportação CSV/PDF, Tema Escuro VIP, projeção futura, dicas VIP e criação de metas ilimitadas.";
+  const isUltra = usuarioEhUltraPro();
+  document.getElementById("confirmTitulo").textContent = `Cancelar Assinatura ${isUltra ? "PoupaMais Ultra PRO" : "PoupaMais PRO"}`;
+  document.getElementById("confirmMensagem").textContent = `Tem certeza que deseja cancelar sua assinatura de ${isUltra ? "R$ 19,99/mês" : "R$ 9,99/mês"}? Você voltará ao Modo Grátis e perderá o acesso à exportação CSV/PDF, Tema Escuro VIP, projeção futura, metas ilimitadas${isUltra ? " e à Trilha Ultra" : ""}.`;
 
   document.getElementById("btnConfirmarAcao").onclick = () => {
     assinaturaPro = null;
     temaEscuroVip = false;
+    trilhaFaseAtivaId = null;
     localStorage.removeItem(obterChaveStorage("assinatura"));
     localStorage.removeItem(obterChaveStorage("tema_vip"));
     atualizarTodaAplicacao();
     fecharConfirmacao();
-    mostrarToast("Assinatura PoupaMais PRO cancelada. Você voltou ao Modo Grátis.", "info");
+    mostrarToast("Assinatura cancelada. Você voltou ao Modo Grátis.", "info");
   };
 
   document.getElementById("modalConfirmacao").classList.add("show");
@@ -3226,4 +3350,358 @@ function alternarLayoutMenu() {
       : "▬ Modo Topo ativado! Menu e controles movidos para cima.",
     "info"
   );
+}
+
+/* ============================================================
+   17. CHECKOUT ULTRA PRO & TRILHA "COMO ECONOMIZAR MAIS" (3 FASES x 20 QUESTÕES)
+   ============================================================ */
+function atualizarTextosModalCheckout() {
+  const ehUltra = planoCheckoutSelecionado === "ultra";
+  const precoMensal = ehUltra ? PRECO_ULTRA_MENSAL : PRECO_PRO_MENSAL;
+  const precoPix = ehUltra ? PRECO_ULTRA_PIX : PRECO_PRO_PIX;
+  const precoMensalFmt = formatarMoeda(precoMensal);
+  const precoPixFmt = formatarMoeda(precoPix);
+
+  const btnPro = document.getElementById("btnPlanoModalPro");
+  const btnUltra = document.getElementById("btnPlanoModalUltra");
+  if (btnPro) btnPro.classList.toggle("active", !ehUltra);
+  if (btnUltra) btnUltra.classList.toggle("active", ehUltra);
+
+  const titulo = document.getElementById("modalCheckoutTitulo");
+  if (titulo) {
+    titulo.textContent = ehUltra
+      ? "⚡ Assinar PoupaMais Ultra PRO"
+      : "👑 Assinar PoupaMais PRO";
+  }
+
+  const nomePlano = document.getElementById("txtCheckoutPlanoNome");
+  if (nomePlano) {
+    nomePlano.textContent = ehUltra
+      ? "Plano Mensal Ultra PRO + Trilha (60 Questões)"
+      : "Plano Mensal PoupaMais PRO";
+  }
+
+  const descBotao = document.getElementById("txtDescPixBotao");
+  if (descBotao) {
+    descBotao.innerHTML = ehUltra
+      ? `Pague <strong>${precoPixFmt}</strong> (5% OFF sobre ${precoMensalFmt}) e libere PRO + Trilha Ultra com 3 fases de 20 questões.`
+      : `Pague <strong>${precoPixFmt}</strong> (5% de desconto sobre ${precoMensalFmt}) e receba seu código de acesso PRO na hora.`;
+  }
+
+  const instPix = document.getElementById("txtInstrucaoPixModal");
+  if (instPix) {
+    instPix.innerHTML = `Escaneie o QR Code ou copie o Pix Copia e Cola — <strong>${precoPixFmt} (5% OFF sobre ${precoMensalFmt})</strong>:`;
+  }
+
+  const btnConfirmarPix = document.getElementById("btnConfirmarPixGerarCodigo");
+  if (btnConfirmarPix) {
+    btnConfirmarPix.textContent = `💠 Já paguei o Pix (${precoPixFmt}) — Gerar Código`;
+  }
+
+  const instCodigo = document.getElementById("txtInstrucaoCodigoModal");
+  if (instCodigo) {
+    instCodigo.innerHTML = `Após o pagamento do Pix de <strong>${precoPixFmt}</strong> (5% OFF) para a chave <strong>${CHAVE_PIX_PRO}</strong> cair, digite o código gerado (ex: <strong>${ehUltra ? "PMULTRA-..." : "PMPRO-..."}</strong>) para liberar:`;
+  }
+
+  const btnCartao = document.getElementById("btnAssinarCartaoSubmit");
+  if (btnCartao) {
+    btnCartao.textContent = `💳 Assinar ${ehUltra ? "Ultra PRO" : "PRO"} por ${precoMensalFmt}/mês`;
+  }
+}
+
+function selecionarPlanoCheckout(plano) {
+  planoCheckoutSelecionado = plano === "ultra" ? "ultra" : "pro";
+  atualizarTextosModalCheckout();
+
+  const tabCodigo = document.getElementById("tabPagCodigo");
+  const tabCartao = document.getElementById("tabPagCartao");
+  const abaAtual = tabCodigo && tabCodigo.classList.contains("active")
+    ? "codigo"
+    : (tabCartao && tabCartao.classList.contains("active") ? "cartao" : "pix");
+
+  alternarFormaPagamento(abaAtual);
+
+  // Se o QR Code já estava revelado na aba Pix, atualiza para o novo valor (R$ 9,49 ou R$ 18,99)
+  const boxDetalhes = document.getElementById("boxPixDetalhes");
+  if (boxDetalhes && boxDetalhes.style.display === "block") {
+    renderizarQrCodePix();
+  }
+}
+
+function obterEstadoFaseTrilha(faseId) {
+  const chave = `fase_${faseId}`;
+  return trilhaProgresso[chave] || {
+    concluida: false,
+    melhorAcertos: 0,
+    ultimoAcertos: 0,
+    total: 20
+  };
+}
+
+function renderizarTrilhaUltra() {
+  const container = document.getElementById("conteudoTrilhaUltra");
+  if (!container) return;
+
+  const fases = typeof TRILHA_ULTRA_FASES !== "undefined" ? TRILHA_ULTRA_FASES : [];
+
+  if (!usuarioEhUltraPro()) {
+    container.innerHTML = `
+      <div class="card trilha-hero">
+        <span class="pricing-badge ultra" style="background: rgba(255,255,255,0.2); color: #fff;">⚡ EXCLUSIVO POUPAMAIS ULTRA PRO</span>
+        <h2 style="margin-top: 8px; font-size: 1.7rem;">🎓 Trilha "Como Economizar Mais"</h2>
+        <p>Aprenda na prática a cortar desperdícios, montar orçamento inteligente e multiplicar suas economias com 3 fases completas — <strong>20 questões comentadas em cada fase</strong> (60 questões ao todo).</p>
+        <div class="trilha-stats-row">
+          <span class="trilha-stat-pill">📚 3 Fases Guiadas</span>
+          <span class="trilha-stat-pill">❓ 20 Questões por Fase</span>
+          <span class="trilha-stat-pill">👑 Inclui todos os benefícios PRO</span>
+          <span class="trilha-stat-pill">💠 R$ 19,99/mês • R$ 18,99 no Pix (5% OFF)</span>
+        </div>
+      </div>
+
+      <div class="card trilha-lock-card">
+        <div style="font-size: 3rem; margin-bottom: 10px;">🔒</div>
+        <h3>Desbloqueie o PoupaMais Ultra PRO</h3>
+        <p style="max-width: 560px; margin: 10px auto 20px; color: var(--text-muted);">
+          ${usuarioEhPro()
+            ? "Você já é membro PRO! Faça o upgrade para o <strong>Ultra PRO (R$ 19,99/mês ou R$ 18,99 no Pix)</strong> para liberar todas as 3 fases com 20 questões cada."
+            : "Assine o plano <strong>PoupaMais Ultra PRO por R$ 19,99/mês (ou R$ 18,99 com 5% OFF no Pix)</strong> e tenha acesso completo à trilha interativa + tudo do plano PRO sem anúncios."}
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-ultra-vip" onclick="abrirModalPagamentoPro('pix', 'ultra')">
+            ⚡ Assinar Ultra PRO (R$ 18,99 Pix)
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="abrirModalPagamentoPro('codigo', 'ultra')">
+            🔑 Tenho código Ultra PRO
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Se uma fase específica estiver aberta no quiz interativo
+  if (trilhaFaseAtivaId !== null) {
+    const fase = fases.find((f) => f.id === trilhaFaseAtivaId);
+    if (fase) {
+      renderizarQuizFaseTrilha(container, fase);
+      return;
+    }
+    trilhaFaseAtivaId = null;
+  }
+
+  // Visão geral das 3 fases
+  let totalConcluidas = 0;
+  let totalMelhoresAcertos = 0;
+  let totalQuestoesGeral = 0;
+
+  fases.forEach((f) => {
+    const st = obterEstadoFaseTrilha(f.id);
+    if (st.concluida) totalConcluidas++;
+    totalMelhoresAcertos += st.melhorAcertos || 0;
+    totalQuestoesGeral += f.questoes.length;
+  });
+
+  const cardsFasesHtml = fases.map((fase) => {
+    const st = obterEstadoFaseTrilha(fase.id);
+    const totalQ = fase.questoes.length;
+    const pct = Math.round(((st.melhorAcertos || 0) / totalQ) * 100);
+    return `
+      <div class="card trilha-fase-card ${st.concluida ? "concluida" : ""}">
+        <div>
+          <div class="trilha-fase-top">
+            <span class="trilha-fase-num">${fase.icone} Fase ${fase.id} • ${totalQ} questões</span>
+            <span class="trilha-fase-status ${st.concluida ? "ok" : ""}">
+              ${st.concluida ? `✅ Concluída (${st.melhorAcertos}/${totalQ})` : "Disponível"}
+            </span>
+          </div>
+          <h3 style="margin-top: 10px;">${escapeHtml(fase.titulo)}</h3>
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 6px;">${escapeHtml(fase.subtitulo)}</p>
+        </div>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
+            <span>Melhor pontuação</span>
+            <strong>${st.melhorAcertos || 0} / ${totalQ} (${pct}%)</strong>
+          </div>
+          <div class="trilha-progresso-barra">
+            <div class="trilha-progresso-fill" style="width: ${pct}%"></div>
+          </div>
+          <button type="button" class="btn ${st.concluida ? "btn-secondary" : "btn-ultra-vip"} btn-block" style="margin-top: 14px;" onclick="abrirFaseTrilha(${fase.id})">
+            ${st.concluida ? "🔄 Refazer 20 Questões" : "▶️ Iniciar Fase (20 Questões)"}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="card trilha-hero">
+      <span class="pricing-badge ultra" style="background: rgba(255,255,255,0.2); color: #fff;">⚡ ULTRA PRO ATIVO • R$ 19,99/MÊS</span>
+      <h2 style="margin-top: 8px; font-size: 1.7rem;">🎓 Trilha "Como Economizar Mais"</h2>
+      <p>Estude o resumo prático de cada módulo e responda às <strong>20 questões comentadas</strong> por fase para dominar sua vida financeira.</p>
+      <div class="trilha-stats-row">
+        <span class="trilha-stat-pill">🏆 Fases concluídas: ${totalConcluidas} / ${fases.length}</span>
+        <span class="trilha-stat-pill">🎯 Acertos totais: ${totalMelhoresAcertos} / ${totalQuestoesGeral}</span>
+      </div>
+    </div>
+
+    <div class="trilha-fases-grid">
+      ${cardsFasesHtml}
+    </div>
+  `;
+}
+
+function renderizarQuizFaseTrilha(container, fase) {
+  const totalQ = fase.questoes.length;
+
+  // Tela de resultado final da fase
+  if (trilhaQuestaoAtualIdx >= totalQ) {
+    const pct = Math.round((trilhaAcertosSessao / totalQ) * 100);
+    const medalha = pct >= 80 ? "🏆 Excelente domínio!" : pct >= 60 ? "👏 Bom resultado!" : "📚 Vale revisar e tentar de novo!";
+    container.innerHTML = `
+      <div class="card" style="text-align: center; padding: 34px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 10px;">${fase.icone}</div>
+        <span class="trilha-fase-num">Fase ${fase.id} Finalizada</span>
+        <h2 style="margin-top: 10px;">${escapeHtml(fase.titulo)}</h2>
+        <p style="font-size: 1.15rem; font-weight: 700; margin: 14px 0;">
+          Você acertou <span style="color: #10b981;">${trilhaAcertosSessao} de ${totalQ}</span> questões (${pct}%) — ${medalha}
+        </p>
+        <div class="trilha-progresso-barra" style="max-width: 420px; margin: 0 auto 22px;">
+          <div class="trilha-progresso-fill" style="width: ${pct}%"></div>
+        </div>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" onclick="voltarParaFasesTrilha()">← Voltar às Fases</button>
+          <button type="button" class="btn btn-ultra-vip" onclick="abrirFaseTrilha(${fase.id})">🔄 Refazer Fase ${fase.id}</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const q = fase.questoes[trilhaQuestaoAtualIdx];
+  const progressoPct = Math.round(((trilhaQuestaoAtualIdx + (trilhaRespostaAtual !== null ? 1 : 0)) / totalQ) * 100);
+  const letras = ["A", "B", "C", "D"];
+
+  const opcoesHtml = q.opcoes.map((op, idx) => {
+    let cls = "quiz-opcao";
+    const jaRespondeu = trilhaRespostaAtual !== null;
+    if (jaRespondeu) {
+      if (idx === q.correta) cls += " correta";
+      else if (idx === trilhaRespostaAtual) cls += " errada";
+    }
+    return `
+      <button type="button" class="${cls}" ${jaRespondeu ? "disabled" : ""} onclick="responderQuestaoTrilha(${idx})">
+        <strong>${letras[idx]})</strong>
+        <span>${escapeHtml(op)}</span>
+      </button>
+    `;
+  }).join("");
+
+  let feedbackHtml = "";
+  if (trilhaRespostaAtual !== null) {
+    const acertou = trilhaRespostaAtual === q.correta;
+    feedbackHtml = `
+      <div class="quiz-feedback ${acertou ? "acerto" : "erro"}">
+        <strong>${acertou ? "✅ Resposta correta!" : `❌ Resposta incorreta! A correta era a ${letras[q.correta]}).`}</strong>
+        <p style="margin-top: 6px;">${escapeHtml(q.explicacao)}</p>
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+        <button type="button" class="btn btn-ultra-vip" onclick="proximaQuestaoTrilha()">
+          ${trilhaQuestaoAtualIdx + 1 < totalQ ? "Próxima Questão →" : "🏁 Ver Resultado da Fase"}
+        </button>
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="trilha-quiz-shell">
+      <div class="card">
+        <div class="trilha-quiz-header">
+          <div>
+            <span class="trilha-fase-num">${fase.icone} Fase ${fase.id} • ${escapeHtml(fase.titulo)}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <strong>Questão ${trilhaQuestaoAtualIdx + 1} de ${totalQ}</strong>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="voltarParaFasesTrilha()">← Fases</button>
+          </div>
+        </div>
+
+        <div class="trilha-progresso-barra" style="margin-top: 12px;">
+          <div class="trilha-progresso-fill" style="width: ${progressoPct}%"></div>
+        </div>
+
+        <div class="trilha-licao-box" style="margin-top: 16px;">
+          <h4>💡 Resumo da Fase para Economizar Mais</h4>
+          <p style="font-size: 0.92rem; line-height: 1.5;">${escapeHtml(fase.licao)}</p>
+        </div>
+
+        <p class="trilha-questao-titulo">${trilhaQuestaoAtualIdx + 1}. ${escapeHtml(q.pergunta)}</p>
+
+        <div class="quiz-opcoes">
+          ${opcoesHtml}
+        </div>
+
+        ${feedbackHtml}
+      </div>
+    </div>
+  `;
+}
+
+function abrirFaseTrilha(faseId) {
+  if (!usuarioEhUltraPro()) {
+    abrirModalPagamentoPro("pix", "ultra");
+    return;
+  }
+  trilhaFaseAtivaId = faseId;
+  trilhaQuestaoAtualIdx = 0;
+  trilhaAcertosSessao = 0;
+  trilhaRespostaAtual = null;
+  renderizarTrilhaUltra();
+}
+
+function responderQuestaoTrilha(idxOpcao) {
+  if (trilhaRespostaAtual !== null || trilhaFaseAtivaId === null) return;
+  const fases = typeof TRILHA_ULTRA_FASES !== "undefined" ? TRILHA_ULTRA_FASES : [];
+  const fase = fases.find((f) => f.id === trilhaFaseAtivaId);
+  if (!fase) return;
+
+  const q = fase.questoes[trilhaQuestaoAtualIdx];
+  trilhaRespostaAtual = idxOpcao;
+  if (idxOpcao === q.correta) {
+    trilhaAcertosSessao++;
+  }
+  renderizarTrilhaUltra();
+}
+
+function proximaQuestaoTrilha() {
+  if (trilhaFaseAtivaId === null) return;
+  const fases = typeof TRILHA_ULTRA_FASES !== "undefined" ? TRILHA_ULTRA_FASES : [];
+  const fase = fases.find((f) => f.id === trilhaFaseAtivaId);
+  if (!fase) return;
+
+  trilhaQuestaoAtualIdx++;
+  trilhaRespostaAtual = null;
+
+  if (trilhaQuestaoAtualIdx >= fase.questoes.length) {
+    const chave = `fase_${fase.id}`;
+    const anterior = obterEstadoFaseTrilha(fase.id);
+    trilhaProgresso[chave] = {
+      concluida: true,
+      ultimoAcertos: trilhaAcertosSessao,
+      melhorAcertos: Math.max(anterior.melhorAcertos || 0, trilhaAcertosSessao),
+      total: fase.questoes.length
+    };
+    salvarTrilhaProgressoStorage();
+    tocarSomChamativo("deposito");
+    mostrarToast(`🎉 Fase ${fase.id} concluída! ${trilhaAcertosSessao}/${fase.questoes.length} acertos.`, "success");
+  }
+
+  renderizarTrilhaUltra();
+}
+
+function voltarParaFasesTrilha() {
+  trilhaFaseAtivaId = null;
+  trilhaQuestaoAtualIdx = 0;
+  trilhaRespostaAtual = null;
+  renderizarTrilhaUltra();
 }

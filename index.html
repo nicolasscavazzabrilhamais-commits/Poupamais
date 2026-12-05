@@ -141,7 +141,11 @@
       </button>
       <button class="nav-item nav-item-pro" onclick="navegarPara('pro')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-        Planos (Grátis / PRO)
+        Planos (Grátis / PRO / Ultra)
+      </button>
+      <button class="nav-item nav-item-ultra" onclick="navegarPara('trilha')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+        🎓 Trilha Ultra
       </button>
     </nav>
 
@@ -610,10 +614,44 @@
             <button id="btnPlanoProAcao" class="btn btn-pro-gold btn-block" onclick="abrirModalPagamentoPro()">
               👑 Assinar PoupaMais PRO — R$ 9,99/mês (R$ 9,49 Pix)
             </button>
-            <button type="button" class="btn-text" onclick="abrirModalPagamentoPro('codigo')" style="margin-top: 10px; width: 100%; text-align: center; font-size: 0.84rem;">
+            <button type="button" class="btn-text" onclick="abrirModalPagamentoPro('codigo', 'pro')" style="margin-top: 10px; width: 100%; text-align: center; font-size: 0.84rem;">
               🔑 Já paguei o Pix e tenho um código de acesso
             </button>
           </div>
+
+          <!-- Plano Ultra PRO (R$ 19,99/mês | R$ 18,99 Pix) -->
+          <div class="card pricing-card pricing-card-ultra" id="cardPlanoUltra">
+            <div class="pricing-ribbon pricing-ribbon-ultra">TRILHA + PRO</div>
+            <div class="pricing-header">
+              <span class="pricing-badge ultra">⚡ Modo Ultra PRO</span>
+              <h3>PoupaMais Ultra PRO</h3>
+              <div class="pricing-price pro-price">R$ 19,99<span>/mês</span></div>
+              <p class="pricing-pix-promo">💠 No Pix com 5% OFF: <strong>R$ 18,99</strong></p>
+              <p class="pricing-desc">Tudo do plano PRO + Trilha completa "Como Economizar Mais" (3 fases × 20 questões).</p>
+            </div>
+            <ul class="pricing-features">
+              <li>✅ Tudo do <strong>PoupaMais PRO</strong> (Zero anúncios, Metas ilimitadas, PDF, Simulador CDI, Tema VIP)</li>
+              <li>🎓 <strong>Trilha "Como Economizar Mais"</strong> desbloqueada por completo</li>
+              <li>📚 <strong>3 Fases práticas com 20 questões cada</strong> (60 questões com explicação na hora)</li>
+              <li>🏆 <strong>Acompanhamento de pontuação e progresso por fase</strong> salvo na sua conta</li>
+              <li>🧠 <strong>Estratégias reais de orçamento, cortes inteligentes e juros compostos</strong></li>
+            </ul>
+            <button type="button" class="btn btn-ultra-vip btn-block" id="btnPlanoUltraAcao" onclick="abrirModalPagamentoPro('pix', 'ultra')">
+              ⚡ Assinar Ultra PRO (R$ 18,99 Pix)
+            </button>
+            <button type="button" class="btn-text" onclick="abrirModalPagamentoPro('codigo', 'ultra')" style="margin-top: 10px; width: 100%; text-align: center; font-size: 0.84rem;">
+              🔑 Tenho um código Ultra PRO
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 7: TRILHA ULTRA - COMO ECONOMIZAR MAIS (3 FASES x 20 QUESTÕES)
+           ======================================================== -->
+      <section id="view-trilha" class="view-section">
+        <div id="conteudoTrilhaUltra">
+          <!-- Renderizado dinamicamente pelo script.js -->
         </div>
       </section>
 
@@ -997,13 +1035,24 @@
   <div id="modalPagamentoPro" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3>👑 Assinar PoupaMais PRO</h3>
+        <h3 id="modalCheckoutTitulo">👑 Assinar PoupaMais PRO</h3>
         <button class="modal-close" onclick="fecharModalPagamentoPro()">&times;</button>
+      </div>
+
+      <div class="checkout-plan-selector" role="group" aria-label="Escolha do plano">
+        <button type="button" id="btnPlanoModalPro" class="checkout-plan-btn active" onclick="selecionarPlanoCheckout('pro')">
+          <span>👑 PRO</span>
+          <small>R$ 9,99/mês (R$ 9,49 Pix)</small>
+        </button>
+        <button type="button" id="btnPlanoModalUltra" class="checkout-plan-btn checkout-plan-btn-ultra" onclick="selecionarPlanoCheckout('ultra')">
+          <span>⚡ Ultra PRO + Trilha</span>
+          <small>R$ 19,99/mês (R$ 18,99 Pix)</small>
+        </button>
       </div>
 
       <div class="pro-checkout-summary">
         <div>
-          <strong>Plano Mensal PoupaMais PRO</strong>
+          <strong id="txtCheckoutPlanoNome">Plano Mensal PoupaMais PRO</strong>
           <small id="txtCheckoutSubtitulo">5% de desconto pagando via Pix • Acesso imediato</small>
         </div>
         <div class="pro-checkout-price" id="proCheckoutPrice">R$ 9,49<span> (5% OFF)</span></div>
@@ -1039,7 +1088,7 @@
         <div id="boxBotaoGerarPix" class="pix-box" style="padding: 24px 16px;">
           <div style="font-size: 2.2rem; margin-bottom: 8px;">💠</div>
           <h4 style="margin-bottom: 6px;">Pagamento Instantâneo via Pix</h4>
-          <p class="pix-instrucao" style="margin-bottom: 16px;">
+          <p class="pix-instrucao" id="txtDescPixBotao" style="margin-bottom: 16px;">
             Pague <strong>R$ 9,49</strong> (5% de desconto sobre R$ 9,99) e receba seu código de acesso PRO na hora.
           </p>
           <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
@@ -1059,7 +1108,7 @@
             <span>Chave Pix (Celular): <strong id="txtChavePix">11965491502</strong></span>
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarChavePix()">📋 Copiar Chave</button>
           </div>
-          <p class="pix-instrucao">Escaneie o QR Code ou copie o Pix Copia e Cola — <strong>R$ 9,49 (5% OFF sobre R$ 9,99)</strong>:</p>
+          <p class="pix-instrucao" id="txtInstrucaoPixModal">Escaneie o QR Code ou copie o Pix Copia e Cola — <strong>R$ 9,49 (5% OFF sobre R$ 9,99)</strong>:</p>
           <div class="pix-codigo-row">
             <input type="text" id="inputCodigoPix" readonly>
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarCodigoPix()">📋 Copiar</button>
@@ -1069,7 +1118,7 @@
         <!-- Caixa que aparece após confirmar que o Pix caiu -->
         <div id="boxCodigoAcessoGerado" class="pro-access-code-box" style="display: none;">
           <div class="code-header">
-            <span>🔓 Pix Recebido! Código de Acesso PRO Gerado:</span>
+            <span id="txtTituloCodigoGerado">🔓 Pix Recebido! Código de Acesso PRO Gerado:</span>
             <small>Guarde este código</small>
           </div>
           <div class="code-number" id="txtCodigoProGerado" style="font-size: 1.55rem; letter-spacing: 3px;">PMPRO-0000-0000</div>
@@ -1094,13 +1143,13 @@
 
       <!-- Acesso via Código Gerado -->
       <form id="painelPagCodigo" onsubmit="validarEAtivarCodigoPro(event)" style="display: none;">
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+        <p id="txtInstrucaoCodigoModal" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
           Após o pagamento do Pix de <strong>R$ 9,49</strong> (5% OFF) para a chave <strong>11965491502</strong> cair, digite o código de acesso gerado para liberar o Modo Pago:
         </p>
 
         <div class="form-group">
-          <label for="inputCodigoAcessoPro">Código de Acesso PRO <span class="required">*</span></label>
-          <input type="text" id="inputCodigoAcessoPro" placeholder="Ex: PMPRO-1234-5678" style="text-transform: uppercase; font-family: monospace; font-weight: 700; letter-spacing: 1px;" required>
+          <label for="inputCodigoAcessoPro">Código de Acesso (PRO ou Ultra PRO) <span class="required">*</span></label>
+          <input type="text" id="inputCodigoAcessoPro" placeholder="Ex: PMPRO-1234-5678 ou PMULTRA-1234-5678" style="text-transform: uppercase; font-family: monospace; font-weight: 700; letter-spacing: 1px;" required>
           <span class="input-error-msg" id="erroCodigoAcessoPro"></span>
         </div>
 
@@ -1142,7 +1191,7 @@
 
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
-          <button type="submit" class="btn btn-pro-gold">
+          <button type="submit" id="btnAssinarCartaoSubmit" class="btn btn-pro-gold">
             💳 Assinar por R$ 9,99/mês
           </button>
         </div>
@@ -1195,6 +1244,7 @@
   <!-- TOAST -->
   <div id="toastContainer" class="toast-container"></div>
 
+  <script src="trilha-ultra.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
