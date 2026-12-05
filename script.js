@@ -3094,8 +3094,8 @@ function validarEAtivarCodigoPro(event) {
   }
 }
 
-const CODIGOS_PRO_VIP = ["PMPRO-VIP-2026"];
-const CODIGOS_ULTRA_VIP = ["PMULTRA-VIP-2026"];
+const CODIGOS_PRO_VIP = ["PMPRO-VIP-2026", "PMPRO-BRILHA-2026"];
+const CODIGOS_ULTRA_VIP = ["PMULTRA-VIP-2026", "PMULTRA-TRILHA-2026"];
 
 function resgatarCodigoPro(codigoDigitado) {
   const codigoLimpo = codigoDigitado.trim().toUpperCase();
