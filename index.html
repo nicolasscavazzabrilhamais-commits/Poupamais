@@ -1035,7 +1035,23 @@
 
       <!-- Pagamento via Pix (Chave 11965491502) -->
       <div id="painelPagPix">
-        <div class="pix-box">
+        <!-- Tela inicial antes de revelar o QR Code -->
+        <div id="boxBotaoGerarPix" class="pix-box" style="padding: 24px 16px;">
+          <div style="font-size: 2.2rem; margin-bottom: 8px;">💠</div>
+          <h4 style="margin-bottom: 6px;">Pagamento Instantâneo via Pix</h4>
+          <p class="pix-instrucao" style="margin-bottom: 16px;">
+            Pague <strong>R$ 9,49</strong> (5% de desconto sobre R$ 9,99) e receba seu código de acesso PRO na hora.
+          </p>
+          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
+            <button type="button" class="btn btn-success" onclick="revelarQrCodePix()">
+              💠 Pagar com Pix
+            </button>
+          </div>
+        </div>
+
+        <!-- QR Code oculto inicialmente; aparece ao clicar em "Pagar com Pix" -->
+        <div id="boxPixDetalhes" class="pix-box" style="display: none;">
           <div id="pixQrCodeContainer" class="pix-qrcode-svg">
             <!-- QR Code real do Pix gerado pelo qrcode.min.js -->
           </div>
@@ -1068,7 +1084,7 @@
           </div>
         </div>
 
-        <div class="modal-actions" id="acoesPixAntesConfirmar">
+        <div class="modal-actions" id="acoesPixAntesConfirmar" style="display: none;">
           <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
           <button type="button" class="btn btn-pro-gold" id="btnConfirmarPixGerarCodigo" onclick="confirmarPixEGerarCodigo()">
             💠 Já paguei o Pix (R$ 9,49) — Gerar Código

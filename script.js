@@ -2791,6 +2791,18 @@ function renderizarQrCodePix() {
   }
 }
 
+function revelarQrCodePix() {
+  renderizarQrCodePix();
+
+  const boxBtn = document.getElementById("boxBotaoGerarPix");
+  const boxDetalhes = document.getElementById("boxPixDetalhes");
+  const acoesPix = document.getElementById("acoesPixAntesConfirmar");
+
+  if (boxBtn) boxBtn.style.display = "none";
+  if (boxDetalhes) boxDetalhes.style.display = "block";
+  if (acoesPix) acoesPix.style.display = "flex";
+}
+
 function abrirModalPagamentoPro(abaInicial = "pix") {
   if (usuarioEhPro()) {
     navegarPara("pro");
@@ -2803,13 +2815,17 @@ function abrirModalPagamentoPro(abaInicial = "pix") {
     avisoLogin.style.display = usuarioLogado ? "none" : "block";
   }
 
-  // Reseta estado do código gerado ao abrir
+  // Reseta estado do código e oculta QR Code até clicar em "Pagar com Pix"
   codigoProGeradoAtual = "";
+  const boxBtn = document.getElementById("boxBotaoGerarPix");
+  const boxDetalhes = document.getElementById("boxPixDetalhes");
   const boxGerado = document.getElementById("boxCodigoAcessoGerado");
   const acoesPix = document.getElementById("acoesPixAntesConfirmar");
   const btnGerar = document.getElementById("btnConfirmarPixGerarCodigo");
+  if (boxBtn) boxBtn.style.display = "block";
+  if (boxDetalhes) boxDetalhes.style.display = "none";
   if (boxGerado) boxGerado.style.display = "none";
-  if (acoesPix) acoesPix.style.display = "flex";
+  if (acoesPix) acoesPix.style.display = "none";
   if (btnGerar) {
     btnGerar.disabled = false;
     btnGerar.textContent = "💠 Já paguei o Pix (R$ 9,49) — Gerar Código";
@@ -2818,7 +2834,6 @@ function abrirModalPagamentoPro(abaInicial = "pix") {
   const erroCod = document.getElementById("erroCodigoAcessoPro");
   if (erroCod) erroCod.textContent = "";
 
-  renderizarQrCodePix();
   alternarFormaPagamento(abaInicial);
   limparErrosCartaoPro();
 
