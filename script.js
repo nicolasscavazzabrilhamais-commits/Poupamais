@@ -7,15 +7,19 @@
 const STORAGE_PREFIX = "poupamais_";
 const STORAGE_KEY_USUARIOS = "poupamais_usuarios_v1";
 const STORAGE_KEY_USUARIO_LOGADO = "poupamais_usuario_logado_v1";
+const LIMITE_METAS_GRATIS = 2;
+const PRECO_PRO_MENSAL = 10.0;
 
 // Estado Global da Aplicação
 let transacoes = [];
 let metas = [];
+let ultimasTransacoesFiltradas = [];
 let limiteGastosMensal = 3800;
 let mesSelecionado = "";
 let transacaoIdParaExcluir = null;
 let metaIdParaExcluir = null;
 let usuarioLogado = null;
+let assinaturaPro = null;
 let recuperacaoAtiva = null;
 
 // Instâncias dos Gráficos (Chart.js)
@@ -60,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
   configurarFormularioTransacao();
   inicializarPWA();
   inicializarSistemaNotificacoes();
+  inicializarModoPago();
   atualizarTodaAplicacao();
   processarAcoesUrl();
 });
@@ -69,10 +74,12 @@ function carregarDadosStorage() {
   const chaveTransacoes = obterChaveStorage("transacoes");
   const chaveMetas = obterChaveStorage("metas");
   const chaveLimite = obterChaveStorage("limite");
+  const chaveAssinatura = obterChaveStorage("assinatura");
 
   const salvasTransacoes = localStorage.getItem(chaveTransacoes);
   const salvasMetas = localStorage.getItem(chaveMetas);
   const salvoLimite = localStorage.getItem(chaveLimite);
+  const salvaAssinatura = localStorage.getItem(chaveAssinatura);
 
   limiteGastosMensal = salvoLimite ? parseFloat(salvoLimite) : 3800;
 
@@ -87,6 +94,16 @@ function carregarDadosStorage() {
   } catch (e) {
     metas = [];
   }
+
+  try {
+    assinaturaPro = salvaAssinatura ? JSON.parse(salvaAssinatura) : null;
+    if (assinaturaPro && assinaturaPro.ativo && assinaturaPro.renovaEm && Date.now() > new Date(assinaturaPro.renovaEm).getTime()) {
+      assinaturaPro.ativo = false;
+      salvarAssinaturaStorage();
+    }
+  } catch (e) {
+    assinaturaPro = null;
+  }
 }
 
 function salvarTransacoesStorage() {
@@ -99,6 +116,14 @@ function salvarMetasStorage() {
 
 function salvarLimiteStorage() {
   localStorage.setItem(obterChaveStorage("limite"), limiteGastosMensal.toString());
+}
+
+function salvarAssinaturaStorage() {
+  localStorage.setItem(obterChaveStorage("assinatura"), JSON.stringify(assinaturaPro));
+}
+
+function usuarioEhPro() {
+  return Boolean(assinaturaPro && assinaturaPro.ativo);
 }
 
 /* ============================================================
@@ -144,7 +169,7 @@ function navegarPara(secaoId) {
   if (targetView) targetView.classList.add("active");
 
   const botoes = document.querySelectorAll(".nav-menu .nav-item");
-  const indice = ["dashboard", "historico", "metas", "relatorios", "dicas"].indexOf(secaoId);
+  const indice = ["dashboard", "historico", "metas", "relatorios", "dicas", "pro"].indexOf(secaoId);
   if (indice !== -1 && botoes[indice]) {
     botoes[indice].classList.add("active");
   }
@@ -155,6 +180,8 @@ function navegarPara(secaoId) {
     filtrarTransacoes();
   } else if (secaoId === "dicas") {
     renderizarDicas();
+  } else if (secaoId === "pro") {
+    renderizarSecaoPro();
   }
 }
 
@@ -162,6 +189,7 @@ function navegarPara(secaoId) {
    3. ATUALIZAÇÃO GERAL E DASHBOARD
    ============================================================ */
 function atualizarTodaAplicacao() {
+  atualizarInterfacePro();
   atualizarCardsMetricas();
   renderizarGraficoCategorias();
   renderizarGraficoComparativo();
@@ -170,6 +198,7 @@ function atualizarTodaAplicacao() {
   renderizarMetas();
   renderizarRelatorios();
   renderizarDicas();
+  renderizarSecaoPro();
   filtrarTransacoes();
 }
 
@@ -515,6 +544,7 @@ function filtrarTransacoes() {
   });
 
   filtradas.sort((a, b) => new Date(b.data) - new Date(a.data));
+  ultimasTransacoesFiltradas = filtradas;
   renderizarTabelaTransacoes(filtradas);
 }
 
@@ -783,6 +813,13 @@ function executarExclusaoTransacao() {
 function renderizarMetas() {
   const container = document.getElementById("containerMetas");
   const emptyState = document.getElementById("metasVazia");
+  const txtLimite = document.getElementById("txtLimiteMetasPlano");
+  if (txtLimite) {
+    txtLimite.textContent = usuarioEhPro()
+      ? "Plano PRO: Metas Ilimitadas 👑"
+      : `Plano Gratuito: ${metas.length}/${LIMITE_METAS_GRATIS} metas`;
+  }
+
   container.innerHTML = "";
 
   if (metas.length === 0) {
@@ -835,6 +872,12 @@ function renderizarMetas() {
 }
 
 function abrirModalMeta() {
+  if (!usuarioEhPro() && metas.length >= LIMITE_METAS_GRATIS) {
+    mostrarToast(`Plano Gratuito permite até ${LIMITE_METAS_GRATIS} metas. Assine o PoupaMais PRO (R$ 10/mês) para metas ilimitadas!`, "warning");
+    abrirModalPagamentoPro();
+    return;
+  }
+
   document.getElementById("formMeta").reset();
   document.getElementById("metaId").value = "";
   document.getElementById("modalMetaTitulo").textContent = "Nova Meta Financeira";
@@ -1037,6 +1080,10 @@ function renderizarRelatorios() {
   }
 
   renderizarGraficoRelatorioPizza(rankingOrdenado, despesasMes);
+  const receitasMes = transacoesMes
+    .filter((t) => t.tipo === "receita")
+    .reduce((acc, t) => acc + t.valor, 0);
+  renderizarProjecaoPro(receitasMes, despesasMes);
 }
 
 function renderizarGraficoRelatorioPizza(rankingOrdenado, totalGeral) {
@@ -1241,6 +1288,46 @@ function renderizarDicas() {
     `;
     gridDicas.appendChild(div);
   });
+
+  if (usuarioEhPro()) {
+    const dicasVip = [
+      {
+        icone: "👑",
+        titulo: "Dica VIP PRO: Método Avalanche contra Dívidas",
+        descricao: "Liste todas as dívidas pela taxa de juros e ataque primeiro a que cobra juros mais altos (como cartão rotativo ou cheque especial), mantendo o mínimo nas outras."
+      },
+      {
+        icone: "💎",
+        titulo: "Dica VIP PRO: Blindagem em Renda Fixa 100% CDI",
+        descricao: "Nunca deixe sua reserva parada em conta corrente sem rendimento. Um CDB com liquidez diária a 100% do CDI rende muito mais que a poupança com segurança."
+      }
+    ];
+    dicasVip.forEach((d) => {
+      const div = document.createElement("div");
+      div.className = "tip-card tip-card-vip";
+      div.innerHTML = `
+        <div class="tip-icon">${d.icone}</div>
+        <div class="tip-body">
+          <h4>${d.titulo} <span class="pro-tag-inline">VIP</span></h4>
+          <p>${d.descricao}</p>
+        </div>
+      `;
+      gridDicas.appendChild(div);
+    });
+  } else {
+    const cta = document.createElement("div");
+    cta.className = "tip-card tip-card-vip";
+    cta.style.gridColumn = "1 / -1";
+    cta.innerHTML = `
+      <div class="tip-icon">🔒</div>
+      <div class="tip-body">
+        <h4>Desbloqueie Dicas VIP & Estratégias de Investimento <span class="pro-tag-inline">PRO</span></h4>
+        <p style="margin-bottom: 10px;">Assine o PoupaMais PRO por apenas R$ 10,00/mês para liberar dicas exclusivas, metas ilimitadas, exportação CSV e projeção futura.</p>
+        <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">👑 Assinar por R$ 10,00/mês</button>
+      </div>
+    `;
+    gridDicas.appendChild(cta);
+  }
 }
 
 /* ============================================================
@@ -1371,6 +1458,11 @@ function atualizarInterfaceUsuario() {
 
     if (userAvatar) userAvatar.textContent = inicial;
     if (userGreetingName) userGreetingName.textContent = primeiroNome;
+
+    const badgePro = document.getElementById("badgeUsuarioPro");
+    if (badgePro) {
+      badgePro.style.display = usuarioEhPro() ? "inline-block" : "none";
+    }
   } else {
     btnAbrirAuth.style.display = "inline-flex";
     userLoggedInfo.style.display = "none";
@@ -2176,4 +2268,384 @@ function acionarLembreteDividas(manual = false) {
       descricaoPersonalizada: "Seu controle financeiro está 100% em dia para este período! Continue poupando."
     });
   }
+}
+
+/* ============================================================
+   15. MODO PAGO — PLANO POUPAMAIS PRO (R$ 10,00 / MÊS)
+   ============================================================ */
+
+function inicializarModoPago() {
+  const modalPro = document.getElementById("modalPagamentoPro");
+  if (modalPro) {
+    modalPro.addEventListener("click", (e) => {
+      if (e.target === modalPro) {
+        fecharModalPagamentoPro();
+      }
+    });
+  }
+
+  // Máscara automática para número do cartão
+  const cardNumero = document.getElementById("cardNumero");
+  if (cardNumero) {
+    cardNumero.addEventListener("input", (e) => {
+      let v = e.target.value.replace(/\D/g, "").substring(0, 16);
+      v = v.replace(/(\d{4})(?=\d)/g, "$1 ");
+      e.target.value = v;
+    });
+  }
+
+  // Máscara automática para validade MM/AA
+  const cardValidade = document.getElementById("cardValidade");
+  if (cardValidade) {
+    cardValidade.addEventListener("input", (e) => {
+      let v = e.target.value.replace(/\D/g, "").substring(0, 4);
+      if (v.length > 2) {
+        v = v.replace(/^(\d{2})(\d{0,2})$/, "$1/$2");
+      }
+      e.target.value = v;
+    });
+  }
+}
+
+function atualizarInterfacePro() {
+  const isPro = usuarioEhPro();
+
+  const btnPro = document.getElementById("btnAssinarPro");
+  const txtPro = document.getElementById("txtBtnAssinarPro");
+  if (btnPro && txtPro) {
+    if (isPro) {
+      btnPro.classList.add("pro-ativo");
+      txtPro.textContent = "Membro PRO Ativo";
+      btnPro.title = "Gerenciar sua assinatura PoupaMais PRO";
+      btnPro.onclick = () => navegarPara("pro");
+    } else {
+      btnPro.classList.remove("pro-ativo");
+      txtPro.textContent = "Seja PRO (R$ 10/mês)";
+      btnPro.title = "Assinar PoupaMais PRO por R$ 10,00/mês";
+      btnPro.onclick = () => abrirModalPagamentoPro();
+    }
+  }
+
+  const badgeUser = document.getElementById("badgeUsuarioPro");
+  if (badgeUser) {
+    badgeUser.style.display = isPro && usuarioLogado ? "inline-block" : "none";
+  }
+}
+
+function renderizarSecaoPro() {
+  const banner = document.getElementById("bannerStatusAssinatura");
+  const btnPlanoAcao = document.getElementById("btnPlanoProAcao");
+  const btnPlanoGratis = document.getElementById("btnPlanoGratisStatus");
+  if (!banner) return;
+
+  const isPro = usuarioEhPro();
+
+  if (isPro) {
+    const inicio = assinaturaPro.inicioEm ? formatarDataBR(assinaturaPro.inicioEm.split("T")[0]) : "--/--/----";
+    const renova = assinaturaPro.renovaEm ? formatarDataBR(assinaturaPro.renovaEm.split("T")[0]) : "--/--/----";
+    const metodo = assinaturaPro.metodoPagamento || "Pix";
+
+    banner.classList.add("ativo");
+    banner.innerHTML = `
+      <div>
+        <h2 style="margin-bottom: 4px;">👑 Assinatura PoupaMais PRO Ativa!</h2>
+        <p>Você possui acesso total a todos os benefícios VIP por <strong>R$ 10,00/mês</strong>.</p>
+        <span style="font-size: 0.82rem; display: inline-block; margin-top: 6px;">
+          Ativado em: <strong>${inicio}</strong> • Próxima renovação: <strong>${renova}</strong> • Pagamento via: <strong>${escapeHtml(metodo)}</strong>
+        </span>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn btn-outline-danger btn-sm" onclick="solicitarCancelamentoPro()">
+          Cancelar Assinatura
+        </button>
+      </div>
+    `;
+
+    if (btnPlanoAcao) {
+      btnPlanoAcao.textContent = "✅ Plano PRO Ativo na sua Conta";
+      btnPlanoAcao.disabled = true;
+    }
+    if (btnPlanoGratis) {
+      btnPlanoGratis.textContent = "Plano Base";
+    }
+  } else {
+    banner.classList.remove("ativo");
+    banner.innerHTML = `
+      <div>
+        <h2 style="margin-bottom: 4px;">🌟 Evolua para o PoupaMais PRO</h2>
+        <p>Pague apenas <strong>R$ 10,00 por mês</strong> e desbloqueie metas ilimitadas, exportação em Excel/CSV, projeção de riqueza futura e dicas VIP.</p>
+      </div>
+      <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
+        👑 Assinar Agora — R$ 10,00/mês
+      </button>
+    `;
+
+    if (btnPlanoAcao) {
+      btnPlanoAcao.textContent = "👑 Assinar PoupaMais PRO — R$ 10,00/mês";
+      btnPlanoAcao.disabled = false;
+      btnPlanoAcao.onclick = () => abrirModalPagamentoPro();
+    }
+    if (btnPlanoGratis) {
+      btnPlanoGratis.textContent = "✅ Seu Plano Atual";
+    }
+  }
+}
+
+function renderizarProjecaoPro(receitasMes, despesasMes) {
+  const container = document.getElementById("conteudoProjecaoPro");
+  if (!container) return;
+
+  if (!usuarioEhPro()) {
+    container.innerHTML = `
+      <div class="pro-locked-box">
+        <h4>🔒 Simulador de Riqueza & Projeção Futura Bloqueado</h4>
+        <p>Descubra quanto dinheiro você terá acumulado em <strong>6 meses, 1 ano e 2 anos</strong> com base nas suas economias reais e rendimento estimado de 100% do CDI.</p>
+        <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
+          👑 Desbloquear com PoupaMais PRO (R$ 10,00/mês)
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  const economiaMensal = Math.max(receitasMes - despesasMes, 0);
+  const taxaMensalCdi = 0.0085; // ~0,85% ao mês (~10,7% ao ano)
+
+  function calcularMontanteFuturo(aporteMensal, meses) {
+    if (aporteMensal <= 0) return 0;
+    let total = 0;
+    for (let i = 0; i < meses; i++) {
+      total = (total + aporteMensal) * (1 + taxaMensalCdi);
+    }
+    return total;
+  }
+
+  const total6m = calcularMontanteFuturo(economiaMensal, 6);
+  const total1a = calcularMontanteFuturo(economiaMensal, 12);
+  const total2a = calcularMontanteFuturo(economiaMensal, 24);
+
+  if (economiaMensal <= 0) {
+    container.innerHTML = `
+      <p style="color: var(--text-muted); font-size: 0.92rem; padding: 12px 0;">
+        💡 Sua economia líquida neste mês está zerada ou negativa (${formatarMoeda(receitasMes - despesasMes)}). Cadastre receitas maiores que suas despesas para visualizar a projeção de crescimento em 6 meses, 1 ano e 2 anos!
+      </p>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+      Mantendo sua economia mensal atual de <strong class="text-success">${formatarMoeda(economiaMensal)}</strong> aplicada a ~100% do CDI (0,85%/mês):
+    </p>
+    <div class="projection-grid">
+      <div class="projection-item">
+        <span>Em 6 Meses</span>
+        <strong>${formatarMoeda(total6m)}</strong>
+        <small>Rendimento est.: +${formatarMoeda(Math.max(total6m - economiaMensal * 6, 0))}</small>
+      </div>
+      <div class="projection-item">
+        <span>Em 1 Ano (12 meses)</span>
+        <strong>${formatarMoeda(total1a)}</strong>
+        <small>Rendimento est.: +${formatarMoeda(Math.max(total1a - economiaMensal * 12, 0))}</small>
+      </div>
+      <div class="projection-item">
+        <span>Em 2 Anos (24 meses)</span>
+        <strong>${formatarMoeda(total2a)}</strong>
+        <small>Rendimento est.: +${formatarMoeda(Math.max(total2a - economiaMensal * 24, 0))}</small>
+      </div>
+    </div>
+  `;
+}
+
+function exportarExtratoCSV() {
+  if (!usuarioEhPro()) {
+    mostrarToast("Exportação para Excel/CSV é exclusiva do PoupaMais PRO (R$ 10,00/mês)!", "warning");
+    abrirModalPagamentoPro();
+    return;
+  }
+
+  const lista = ultimasTransacoesFiltradas.length > 0 ? ultimasTransacoesFiltradas : transacoes;
+  if (lista.length === 0) {
+    mostrarToast("Não há movimentações para exportar.", "warning");
+    return;
+  }
+
+  const linhas = [
+    ["Data", "Descrição", "Categoria", "Tipo", "Valor (R$)"].join(";")
+  ];
+
+  lista.forEach((t) => {
+    const descLimpa = `"${String(t.descricao || "").replace(/"/g, '""')}"`;
+    const valorFormatado = t.valor.toFixed(2).replace(".", ",");
+    linhas.push([
+      formatarDataBR(t.data),
+      descLimpa,
+      t.categoria,
+      t.tipo === "receita" ? "Receita" : "Despesa",
+      valorFormatado
+    ].join(";"));
+  });
+
+  // BOM UTF-8 para abrir corretamente com acentos no Excel
+  const conteudoCsv = "\uFEFF" + linhas.join("\r\n");
+  const blob = new Blob([conteudoCsv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  const dataHoje = new Date().toISOString().split("T")[0];
+  link.href = url;
+  link.download = `poupamais_extrato_${dataHoje}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  mostrarToast(`Extrato com ${lista.length} lançamento(s) exportado em CSV com sucesso!`, "success");
+}
+
+function abrirModalPagamentoPro() {
+  if (usuarioEhPro()) {
+    navegarPara("pro");
+    mostrarToast("Sua assinatura PoupaMais PRO já está ativa!", "info");
+    return;
+  }
+
+  const avisoLogin = document.getElementById("avisoLoginCheckoutPro");
+  if (avisoLogin) {
+    avisoLogin.style.display = usuarioLogado ? "none" : "block";
+  }
+
+  alternarFormaPagamento("pix");
+  limparErrosCartaoPro();
+
+  const modal = document.getElementById("modalPagamentoPro");
+  if (modal) modal.classList.add("show");
+}
+
+function fecharModalPagamentoPro() {
+  const modal = document.getElementById("modalPagamentoPro");
+  if (modal) modal.classList.remove("show");
+}
+
+function alternarFormaPagamento(tipo) {
+  const tabPix = document.getElementById("tabPagPix");
+  const tabCartao = document.getElementById("tabPagCartao");
+  const painelPix = document.getElementById("painelPagPix");
+  const painelCartao = document.getElementById("painelPagCartao");
+
+  if (tipo === "pix") {
+    if (tabPix) tabPix.classList.add("active");
+    if (tabCartao) tabCartao.classList.remove("active");
+    if (painelPix) painelPix.style.display = "block";
+    if (painelCartao) painelCartao.style.display = "none";
+  } else {
+    if (tabPix) tabPix.classList.remove("active");
+    if (tabCartao) tabCartao.classList.add("active");
+    if (painelPix) painelPix.style.display = "none";
+    if (painelCartao) painelCartao.style.display = "block";
+  }
+}
+
+function copiarCodigoPix() {
+  const input = document.getElementById("inputCodigoPix");
+  if (!input) return;
+
+  input.select();
+  input.setSelectionRange(0, 99999);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(() => {
+      mostrarToast("Código Pix de R$ 10,00 copiado!", "success");
+    }).catch(() => {
+      document.execCommand("copy");
+      mostrarToast("Código Pix copiado!", "success");
+    });
+  } else {
+    document.execCommand("copy");
+    mostrarToast("Código Pix copiado!", "success");
+  }
+}
+
+function limparErrosCartaoPro() {
+  ["erroCardNome", "erroCardNumero", "erroCardValidade", "erroCardCvv"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "";
+  });
+}
+
+function confirmarPagamentoCartao(event) {
+  event.preventDefault();
+  limparErrosCartaoPro();
+
+  const nome = document.getElementById("cardNome")?.value.trim() || "";
+  const numero = (document.getElementById("cardNumero")?.value || "").replace(/\D/g, "");
+  const validade = document.getElementById("cardValidade")?.value.trim() || "";
+  const cvv = (document.getElementById("cardCvv")?.value || "").replace(/\D/g, "");
+
+  let erro = false;
+  if (nome.length < 3) {
+    const el = document.getElementById("erroCardNome");
+    if (el) el.textContent = "Informe o nome impresso no cartão.";
+    erro = true;
+  }
+  if (numero.length < 13) {
+    const el = document.getElementById("erroCardNumero");
+    if (el) el.textContent = "Número do cartão inválido.";
+    erro = true;
+  }
+  if (!/^\d{2}\/\d{2}$/.test(validade)) {
+    const el = document.getElementById("erroCardValidade");
+    if (el) el.textContent = "Use o formato MM/AA.";
+    erro = true;
+  }
+  if (cvv.length < 3) {
+    const el = document.getElementById("erroCardCvv");
+    if (el) el.textContent = "CVV inválido.";
+    erro = true;
+  }
+
+  if (erro) return;
+
+  const ultimos4 = numero.slice(-4);
+  document.getElementById("painelPagCartao")?.reset();
+  confirmarPagamentoPro(`Cartão final ${ultimos4}`);
+}
+
+function confirmarPagamentoPro(metodoPagamento) {
+  const agora = new Date();
+  const renova = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+  assinaturaPro = {
+    ativo: true,
+    plano: "PoupaMais PRO",
+    valorMensal: PRECO_PRO_MENSAL,
+    metodoPagamento: metodoPagamento,
+    inicioEm: agora.toISOString(),
+    renovaEm: renova.toISOString()
+  };
+
+  salvarAssinaturaStorage();
+  fecharModalPagamentoPro();
+  atualizarTodaAplicacao();
+
+  mostrarToast("🎉 Pagamento de R$ 10,00 confirmado! Você agora é PoupaMais PRO!", "success");
+  dispararNotificacaoChamativa("deposito", {
+    tituloPersonalizado: "👑 BEM-VINDO AO POUPAMAIS PRO!",
+    valor: PRECO_PRO_MENSAL,
+    descricaoPersonalizada: "Assinatura mensal ativada! Metas ilimitadas, Exportação CSV, Projeção Futura e Dicas VIP desbloqueados."
+  });
+}
+
+function solicitarCancelamentoPro() {
+  document.getElementById("confirmTitulo").textContent = "Cancelar Assinatura PoupaMais PRO";
+  document.getElementById("confirmMensagem").textContent = "Tem certeza que deseja cancelar sua assinatura de R$ 10,00/mês? Você perderá o acesso à exportação CSV, projeção futura, dicas VIP e criação de metas ilimitadas.";
+
+  document.getElementById("btnConfirmarAcao").onclick = () => {
+    assinaturaPro = null;
+    localStorage.removeItem(obterChaveStorage("assinatura"));
+    atualizarTodaAplicacao();
+    fecharConfirmacao();
+    mostrarToast("Assinatura PoupaMais PRO cancelada. Você voltou ao plano gratuito.", "info");
+  };
+
+  document.getElementById("modalConfirmacao").classList.add("show");
 }

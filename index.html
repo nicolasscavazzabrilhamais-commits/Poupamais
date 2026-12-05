@@ -38,6 +38,11 @@
       </div>
 
       <div class="topbar-actions">
+        <!-- Botão Plano Pago PoupaMais PRO -->
+        <button id="btnAssinarPro" class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()" title="Assinar PoupaMais PRO por R$ 10,00/mês">
+          👑 <span id="txtBtnAssinarPro">Seja PRO (R$ 10/mês)</span>
+        </button>
+
         <!-- Botão de Notificações / Alertas Push -->
         <button id="btnNotificacoes" class="btn btn-outline-dark btn-notificacoes" onclick="alternarPermissaoNotificacoes()" title="Ativar Notificações e Lembretes de Dívidas">
           🔔 <span id="txtBtnNotificacoes">Ativar Notificações</span>
@@ -62,7 +67,10 @@
             <div class="user-avatar" id="userAvatar">U</div>
             <div class="user-greeting">
               <span class="user-hello">Olá,</span>
-              <strong class="user-name" id="userGreetingName">Usuário</strong>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong class="user-name" id="userGreetingName">Usuário</strong>
+                <span id="badgeUsuarioPro" class="badge-pro-mini" style="display: none;">👑 PRO</span>
+              </div>
             </div>
             <button class="btn btn-sm btn-outline-danger" onclick="fazerLogout()" title="Sair da conta">
               Sair
@@ -107,6 +115,10 @@
       <button class="nav-item" onclick="navegarPara('dicas')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>
         Dicas Inteligentes
+      </button>
+      <button class="nav-item nav-item-pro" onclick="navegarPara('pro')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        Plano PRO
       </button>
     </nav>
 
@@ -240,6 +252,9 @@
               <span class="card-subtitle">Consulte, pesquise e filtre todas as suas movimentações</span>
             </div>
             <div class="header-btns">
+              <button class="btn btn-pro-outline btn-sm" onclick="exportarExtratoCSV()" title="Exportar movimentações para planilha Excel/CSV (Benefício PRO)">
+                📥 Exportar CSV <span class="pro-tag-inline">PRO</span>
+              </button>
               <button class="btn btn-danger btn-sm" onclick="solicitarLimpezaTotal()" title="Apagar todas as entradas e saídas">
                 🗑️ Zerar Tudo
               </button>
@@ -341,7 +356,7 @@
           <div class="card-header">
             <div>
               <h2>Suas Metas e Sonhos Financeiros</h2>
-              <span class="card-subtitle">Planeje conquistas como comprar um celular, viajar ou sua reserva de emergência</span>
+              <span class="card-subtitle">Planeje conquistas como comprar um celular, viajar ou sua reserva de emergência • <strong id="txtLimiteMetasPlano">Plano Gratuito: até 2 metas</strong></span>
             </div>
             <button class="btn btn-primary" onclick="abrirModalMeta()">
               <span class="icon">+</span> Criar Nova Meta
@@ -424,6 +439,19 @@
           </div>
         </div>
 
+        <!-- Benefício PRO: Projeção Financeira Inteligente -->
+        <div class="card pro-projection-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div>
+              <h3>📈 Projeção de Economia & Riqueza Futura <span class="pro-tag-inline">PRO</span></h3>
+              <span class="card-subtitle">Simulação automática do quanto você pode acumular com rendimento estimado (100% CDI)</span>
+            </div>
+          </div>
+          <div id="conteudoProjecaoPro">
+            <!-- Preenchido dinamicamente conforme o plano (Grátis bloqueado / PRO desbloqueado) -->
+          </div>
+        </div>
+
       </section>
 
       <!-- ========================================================
@@ -448,6 +476,73 @@
         <!-- Sugestões Práticas de Economia -->
         <div class="tips-grid" id="gridDicasPraticas">
           <!-- Renderizado dinamicamente -->
+        </div>
+      </section>
+
+      <!-- ========================================================
+           SEÇÃO 6: PLANO PAGO POUPAMAIS PRO (R$ 10,00/MÊS)
+           ======================================================== -->
+      <section id="view-pro" class="view-section">
+        <!-- Status Atual da Assinatura -->
+        <div id="bannerStatusAssinatura" class="card pro-status-banner">
+          <!-- Preenchido dinamicamente pelo script.js -->
+        </div>
+
+        <!-- Comparativo de Planos -->
+        <div class="pricing-grid">
+          <!-- Plano Gratuito -->
+          <div class="card pricing-card">
+            <div class="pricing-header">
+              <span class="pricing-badge free">Plano Básico</span>
+              <h3>PoupaMais Gratuito</h3>
+              <div class="pricing-price">
+                <span class="price-currency">R$</span>
+                <span class="price-amount">0</span>
+                <span class="price-period">/mês</span>
+              </div>
+              <p class="pricing-desc">Ideal para começar a organizar suas finanças pessoais do zero.</p>
+            </div>
+            <ul class="pricing-features">
+              <li>✅ Controle completo de receitas e despesas</li>
+              <li>✅ Gráficos interativos do mês atual</li>
+              <li>✅ Até <strong>2 metas financeiras</strong> ativas</li>
+              <li>✅ Lembrete de dívidas e notificações na tela</li>
+              <li class="feature-locked">❌ Exportação de extrato para Excel/CSV</li>
+              <li class="feature-locked">❌ Simulador de riqueza futura (6m, 1a, 2a)</li>
+              <li class="feature-locked">❌ Dicas VIP de investimentos e quitação</li>
+            </ul>
+            <button id="btnPlanoGratisStatus" class="btn btn-outline-dark btn-block" disabled>
+              Seu Plano Base
+            </button>
+          </div>
+
+          <!-- Plano PRO R$ 10/mês -->
+          <div class="card pricing-card pricing-card-pro">
+            <div class="pricing-ribbon">⭐ MAIS VANTAJOSO</div>
+            <div class="pricing-header">
+              <span class="pricing-badge pro">👑 Assinatura VIP</span>
+              <h3>PoupaMais PRO</h3>
+              <div class="pricing-price">
+                <span class="price-currency">R$</span>
+                <span class="price-amount">10</span>
+                <span class="price-cents">,00</span>
+                <span class="price-period">/mês</span>
+              </div>
+              <p class="pricing-desc">Desbloqueie todo o poder do PoupaMais para multiplicar suas economias.</p>
+            </div>
+            <ul class="pricing-features">
+              <li>✅ Tudo do Plano Gratuito incluso</li>
+              <li>✅ <strong>Metas Financeiras Ilimitadas</strong> 🎯</li>
+              <li>✅ <strong>Exportação para Excel / CSV</strong> com 1 clique 📥</li>
+              <li>✅ <strong>Projeção de Patrimônio</strong> (6 meses, 1 e 2 anos) 📈</li>
+              <li>✅ <strong>Dicas VIP Exclusivas</strong> de economia e renda fixa 💡</li>
+              <li>✅ <strong>Selo Dourado 👑 PRO</strong> no seu perfil</li>
+              <li>✅ <strong>Suporte e atualizações prioritárias</strong> ⚡</li>
+            </ul>
+            <button id="btnPlanoProAcao" class="btn btn-pro-gold btn-block" onclick="abrirModalPagamentoPro()">
+              👑 Assinar PoupaMais PRO — R$ 10,00/mês
+            </button>
+          </div>
         </div>
       </section>
 
@@ -787,6 +882,103 @@
           </button>
           <button type="submit" class="btn btn-success">
             Redefinir Senha
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 7: ASSINATURA POUPAMAIS PRO (R$ 10,00 / MÊS)
+       ============================================================ -->
+  <div id="modalPagamentoPro" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>👑 Assinar PoupaMais PRO</h3>
+        <button class="modal-close" onclick="fecharModalPagamentoPro()">&times;</button>
+      </div>
+
+      <div class="pro-checkout-summary">
+        <div>
+          <strong>Plano Mensal PoupaMais PRO</strong>
+          <small>Cancele quando quiser • Acesso imediato aos benefícios</small>
+        </div>
+        <div class="pro-checkout-price">R$ 10,00<span>/mês</span></div>
+      </div>
+
+      <div id="avisoLoginCheckoutPro" class="pro-login-warning" style="display: none;">
+        ⚠️ Você não está logado. Recomendamos <button type="button" class="btn-text" onclick="fecharModalPagamentoPro(); abrirModalAuth('login');">entrar na sua conta</button> para vincular a assinatura ao seu usuário.
+      </div>
+
+      <div id="checkoutBeneficiosLista" class="pro-mini-benefits">
+        <span>🎯 Metas Ilimitadas</span>
+        <span>📥 Exportar CSV</span>
+        <span>📈 Projeção Futura</span>
+        <span>💡 Dicas VIP</span>
+      </div>
+
+      <!-- Escolha de Forma de Pagamento -->
+      <div class="auth-tabs">
+        <button type="button" id="tabPagPix" class="auth-tab-btn active" onclick="alternarFormaPagamento('pix')">
+          💠 Pagar com Pix
+        </button>
+        <button type="button" id="tabPagCartao" class="auth-tab-btn" onclick="alternarFormaPagamento('cartao')">
+          💳 Cartão de Crédito
+        </button>
+      </div>
+
+      <!-- Pagamento via Pix -->
+      <div id="painelPagPix">
+        <div class="pix-box">
+          <div class="pix-qr-simulado" aria-hidden="true">
+            <div class="pix-qr-inner">PIX<br>R$ 10,00</div>
+          </div>
+          <p class="pix-instrucao">Copie o código Pix abaixo e pague no aplicativo do seu banco para liberar na hora:</p>
+          <div class="pix-codigo-row">
+            <input type="text" id="inputCodigoPix" readonly value="00020126580014BR.GOV.BCB.PIX0136poupamais-pro-10reais-mensal520400005303986540510.005802BR5913POUPAMAIS PRO6009SAO PAULO62070503***6304A1B2">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copiarCodigoPix()">📋 Copiar</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
+          <button type="button" class="btn btn-pro-gold" onclick="confirmarPagamentoPro('Pix')">
+            ✅ Confirmar Pagamento Pix (R$ 10,00)
+          </button>
+        </div>
+      </div>
+
+      <!-- Pagamento via Cartão de Crédito -->
+      <form id="painelPagCartao" onsubmit="confirmarPagamentoCartao(event)" style="display: none;">
+        <div class="form-group">
+          <label for="cardNome">Nome Impresso no Cartão <span class="required">*</span></label>
+          <input type="text" id="cardNome" placeholder="Ex: NICOLAS SCAVAZZA" required>
+          <span class="input-error-msg" id="erroCardNome"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="cardNumero">Número do Cartão <span class="required">*</span></label>
+          <input type="text" id="cardNumero" placeholder="0000 0000 0000 0000" maxlength="19" required>
+          <span class="input-error-msg" id="erroCardNumero"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cardValidade">Validade (MM/AA) <span class="required">*</span></label>
+            <input type="text" id="cardValidade" placeholder="12/30" maxlength="5" required>
+            <span class="input-error-msg" id="erroCardValidade"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="cardCvv">CVV <span class="required">*</span></label>
+            <input type="password" id="cardCvv" placeholder="123" maxlength="4" required>
+            <span class="input-error-msg" id="erroCardCvv"></span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalPagamentoPro()">Cancelar</button>
+          <button type="submit" class="btn btn-pro-gold">
+            💳 Assinar por R$ 10,00/mês
           </button>
         </div>
       </form>
