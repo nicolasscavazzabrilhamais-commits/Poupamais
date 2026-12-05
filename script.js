@@ -26,6 +26,7 @@ let metaIdParaExcluir = null;
 let usuarioLogado = null;
 let assinaturaPro = null;
 let temaEscuroVip = false;
+let layoutMenu = "topo";
 let recuperacaoAtiva = null;
 let codigoProGeradoAtual = "";
 
@@ -114,6 +115,9 @@ function carregarDadosStorage() {
 
   const salvoTema = localStorage.getItem(obterChaveStorage("tema_vip"));
   temaEscuroVip = usuarioEhPro() && salvoTema === "1";
+
+  const salvoLayout = localStorage.getItem(obterChaveStorage("layout_menu"));
+  layoutMenu = salvoLayout === "lateral" ? "lateral" : "topo";
 }
 
 function salvarTransacoesStorage() {
@@ -2407,6 +2411,7 @@ function inicializarModoPago() {
 function atualizarInterfacePro() {
   const isPro = usuarioEhPro();
   document.body.classList.toggle("modo-pro-ativo", isPro);
+  atualizarInterfaceLayout();
 
   const btnModoGratis = document.getElementById("btnModoGratisBadge");
   if (btnModoGratis) {
@@ -3206,4 +3211,43 @@ function fecharModalAnuncioGratis() {
 function fecharAnuncioEAssinar() {
   fecharModalAnuncioGratis();
   abrirModalPagamentoPro("pix");
+}
+
+/* ============================================================
+   16. ALTERNÂNCIA DE LAYOUT DO MENU (TOPO VS LATERAL)
+   ============================================================ */
+
+function atualizarInterfaceLayout() {
+  const isLateral = layoutMenu === "lateral";
+  document.body.classList.toggle("layout-lateral", isLateral);
+
+  const btn = document.getElementById("btnAlternarLayoutMenu");
+  const txt = document.getElementById("txtBtnLayoutMenu");
+  if (btn && txt) {
+    if (isLateral) {
+      txt.textContent = "Ir para Topo";
+      btn.title = "Colocar menu e botões de volta no topo";
+    } else {
+      txt.textContent = "Modo Lateral";
+      btn.title = "Colocar menu e botões na lateral esquerda";
+    }
+  }
+}
+
+function alternarLayoutMenu() {
+  layoutMenu = layoutMenu === "lateral" ? "topo" : "lateral";
+  localStorage.setItem(obterChaveStorage("layout_menu"), layoutMenu);
+  atualizarInterfaceLayout();
+
+  // Redimensiona gráficos do Chart.js para se ajustarem ao novo tamanho da área principal
+  setTimeout(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, 120);
+
+  mostrarToast(
+    layoutMenu === "lateral"
+      ? "◧ Modo Lateral ativado! Menu e controles movidos para o lado."
+      : "▬ Modo Topo ativado! Menu e controles movidos para cima.",
+    "info"
+  );
 }

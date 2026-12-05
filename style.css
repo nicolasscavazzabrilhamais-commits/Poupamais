@@ -2752,3 +2752,106 @@ body.tema-vip-escuro .pix-discount-pill {
     color: #0f172a;
   }
 }
+
+/* ============================================================
+   21. DOIS MODOS DE MENU: MODO TOPO (PADRÃO) E MODO LATERAL
+   ============================================================ */
+
+.btn-layout-toggle {
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+@media (min-width: 861px) {
+  body.layout-lateral .app-layout {
+    max-width: 1460px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "sidebar-top main"
+      "sidebar-nav main"
+      "sidebar-spacer main"
+      "footer footer";
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  body.layout-lateral .topbar {
+    grid-area: sidebar-top;
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 12px;
+    padding: 16px;
+  }
+
+  body.layout-lateral .topbar-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  body.layout-lateral .topbar-actions .btn,
+  body.layout-lateral .topbar-actions .select-month,
+  body.layout-lateral .topbar-actions .month-selector-wrapper,
+  body.layout-lateral .topbar-actions .user-auth-widget,
+  body.layout-lateral .topbar-actions .user-logged-info {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  body.layout-lateral .nav-menu {
+    grid-area: sidebar-nav;
+    flex-direction: column;
+    overflow-x: visible;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    position: sticky;
+    top: 16px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  body.layout-lateral.tema-vip-escuro .nav-menu {
+    background-color: #181818;
+    border-color: #2a2a2a;
+  }
+
+  body.layout-lateral .nav-item {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 11px 14px;
+  }
+
+  body.layout-lateral .main-content {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  body.layout-lateral .app-footer {
+    grid-area: footer;
+  }
+}
+
+@media (max-width: 860px) {
+  body.layout-lateral .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.layout-lateral .nav-menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  body.layout-lateral .nav-item {
+    justify-content: center;
+    padding: 10px 8px;
+    font-size: 0.84rem;
+  }
+}
