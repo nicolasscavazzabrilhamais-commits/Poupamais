@@ -143,18 +143,18 @@
            ======================================================== -->
       <section id="view-dashboard" class="view-section active">
         
-        <!-- Banner Estilo Spotify para Usuários do Modo Grátis (some no Modo Pago) -->
+        <!-- Anúncio do Modo Grátis (some no Modo Pago) -->
         <div id="bannerOfertaDashboard" class="spotify-promo-banner" style="display: none;">
           <div class="spotify-promo-left">
-            <span class="spotify-badge-free">🎧 MODO GRÁTIS</span>
+            <span class="spotify-badge-free">📢 ANÚNCIO • MODO GRÁTIS</span>
             <div>
-              <h4>Desbloqueie o PoupaMais Premium (Estilo Spotify)</h4>
-              <p>Tenha Metas Ilimitadas, Tema Escuro VIP, Exportação Excel/PDF, Simulador CDI e zero anúncios por <strong>R$ 9,99/mês</strong> (ou <strong>R$ 9,49 no Pix</strong> com 5% de desconto).</p>
+              <h4>Cansado de anúncios e limites? Seja PoupaMais PRO!</h4>
+              <p>Remova todos os anúncios, libere Metas Ilimitadas, Salvar em PDF, Simulador de Riqueza e Tema Escuro VIP por <strong>R$ 9,99/mês</strong> (ou <strong>R$ 9,49 no Pix</strong> com 5% OFF).</p>
             </div>
           </div>
           <div class="spotify-promo-actions">
             <button class="btn btn-spotify-green btn-sm" onclick="abrirModalOfertaSpotify()">
-              👑 Ver Benefícios PRO
+              👑 Remover Anúncios
             </button>
           </div>
         </div>
@@ -284,8 +284,8 @@
               <button class="btn btn-pro-outline btn-sm" onclick="exportarExtratoCSV()" title="Exportar movimentações para planilha Excel/CSV (Benefício PRO)">
                 📥 Exportar CSV <span class="pro-tag-inline">PRO</span>
               </button>
-              <button class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF()" title="Gerar relatório PDF / Impressão limpa (Benefício PRO)">
-                🖨️ Salvar PDF <span class="pro-tag-inline">PRO</span>
+              <button id="btnPdfHistorico" class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF('historico')" title="Salvar em PDF (Indisponível no Modo Grátis)">
+                🔒 PDF (Só PRO)
               </button>
               <button class="btn btn-danger btn-sm" onclick="solicitarLimpezaTotal()" title="Apagar todas as entradas e saídas">
                 🗑️ Zerar Tudo
@@ -377,6 +377,12 @@
           <div id="extratoVazio" class="empty-state" style="display: none;">
             <p>Nenhuma movimentação encontrada para os filtros selecionados.</p>
           </div>
+
+          <!-- Anúncio Patrocinado no Histórico (Apenas Modo Grátis) -->
+          <div id="bannerAnuncioHistorico" class="free-ad-strip" style="display: none;">
+            <span>📢 <strong>Anúncio (Modo Grátis):</strong> No Modo Grátis não é possível exportar CSV ou salvar em PDF.</span>
+            <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">👑 Virar PRO (R$ 9,49 Pix)</button>
+          </div>
         </div>
       </section>
 
@@ -390,7 +396,7 @@
               <h2>Suas Metas e Sonhos Financeiros</h2>
               <span class="card-subtitle">Planeje conquistas como comprar um celular, viajar ou sua reserva de emergência • <strong id="txtLimiteMetasPlano">Plano Gratuito: até 2 metas</strong></span>
             </div>
-            <button class="btn btn-primary" onclick="abrirModalMeta()">
+            <button id="btnCriarNovaMeta" class="btn btn-primary" onclick="abrirModalMeta()">
               <span class="icon">+</span> Criar Nova Meta
             </button>
           </div>
@@ -398,6 +404,12 @@
           <!-- Grid de Metas -->
           <div class="goals-grid" id="containerMetas">
             <!-- Renderizado dinamicamente pelo script.js -->
+          </div>
+
+          <!-- Anúncio Patrocinado nas Metas (Apenas Modo Grátis) -->
+          <div id="bannerAnuncioMetas" class="free-ad-strip" style="display: none;">
+            <span>📢 <strong>Anúncio (Modo Grátis):</strong> Limite máximo de 2 metas no gratuito. Quer metas ilimitadas?</span>
+            <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">👑 Liberar Ilimitado</button>
           </div>
 
           <!-- Estado Vazio de Metas -->
@@ -426,8 +438,8 @@
               <button class="btn btn-pro-outline btn-sm" onclick="exportarExtratoCSV()" title="Exportar movimentações para Excel/CSV (Benefício PRO)">
                 📥 Exportar CSV <span class="pro-tag-inline">PRO</span>
               </button>
-              <button class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF('relatorios')" title="Imprimir ou Salvar Relatório em PDF (Benefício PRO)">
-                🖨️ Relatório PDF <span class="pro-tag-inline">PRO</span>
+              <button id="btnPdfRelatorios" class="btn btn-pro-outline btn-sm" onclick="imprimirRelatorioPDF('relatorios')" title="Salvar Relatório em PDF (Indisponível no Modo Grátis)">
+                🔒 PDF (Só PRO)
               </button>
               <button class="btn btn-outline-dark" onclick="abrirModalLimite()">
                 ⚙️ Ajustar Limite Mensal
@@ -479,8 +491,8 @@
           </div>
         </div>
 
-        <!-- Benefício PRO: Projeção Financeira Inteligente -->
-        <div class="card pro-projection-card" style="margin-top: 24px;">
+        <!-- Benefício PRO: Simulador de Riqueza (Não existe no Modo Grátis) -->
+        <div id="cardProjecaoPro" class="card pro-projection-card" style="margin-top: 24px; display: none;">
           <div class="card-header">
             <div>
               <h3>📈 Projeção de Economia & Riqueza Futura <span class="pro-tag-inline">PRO</span></h3>
@@ -1142,6 +1154,39 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 9: INTERVALO DE ANÚNCIO DO MODO GRÁTIS (ESTILO SPOTIFY FREE)
+       ============================================================ -->
+  <div id="modalAnuncioGratis" class="modal-backdrop">
+    <div class="modal-dialog modal-sm modal-ad-free">
+      <div class="ad-top-bar">
+        <span class="ad-pill">📢 ANÚNCIO • MODO GRÁTIS</span>
+        <span id="adCountdownText" class="ad-timer">3s</span>
+      </div>
+      <div class="ad-body-content">
+        <div class="ad-icon-big">👑</div>
+        <h3>Cansado de anúncios e limites?</h3>
+        <p>No <strong>Modo Grátis</strong> você tem anúncios, limite de 2 metas, não pode salvar em PDF e não tem o Simulador de Riqueza.</p>
+        <p style="color: #1ed760; font-weight: 700; margin-top: 6px;">Assine o PRO por R$ 9,99/mês (ou R$ 9,49 no Pix)!</p>
+      </div>
+      <div class="modal-actions" style="flex-direction: column; gap: 8px;">
+        <button type="button" class="btn btn-spotify-green btn-block" onclick="fecharAnuncioEAssinar()">
+          👑 Remover Anúncios (R$ 9,49 Pix)
+        </button>
+        <button type="button" id="btnPularAnuncio" class="btn btn-spotify-outline btn-block" onclick="fecharModalAnuncioGratis()" disabled>
+          Aguarde 3s para pular anúncio...
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aviso exibido se tentar imprimir/PDF no Modo Grátis via navegador -->
+  <div id="printBlockedNotice" class="print-blocked-notice">
+    <h2>🔒 Salvamento em PDF Bloqueado no Modo Grátis</h2>
+    <p>O recurso de salvar relatórios e extratos em PDF é exclusivo do <strong>PoupaMais PRO</strong> (R$ 9,99/mês ou R$ 9,49 com 5% OFF no Pix).</p>
+    <p>Assine o plano PRO no aplicativo para desbloquear relatórios em PDF limpos e sem anúncios.</p>
   </div>
 
   <!-- CONTAINER DE NOTIFICAÇÕES CHAMATIVAS (PUSH NEON OVERLAY) -->

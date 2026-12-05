@@ -759,6 +759,13 @@ function salvarTransacao(event) {
   salvarTransacoesStorage();
   fecharModalTransacao();
   atualizarTodaAplicacao();
+
+  // No Modo Grátis, exibe intervalo de anúncio rápido (estilo Spotify Free) após cadastrar movimentação
+  if (!id && !usuarioEhPro()) {
+    setTimeout(() => {
+      abrirModalAnuncioGratis();
+    }, 1100);
+  }
 }
 
 function editarTransacao(id) {
@@ -824,10 +831,24 @@ function renderizarMetas() {
   const container = document.getElementById("containerMetas");
   const emptyState = document.getElementById("metasVazia");
   const txtLimite = document.getElementById("txtLimiteMetasPlano");
+  const btnCriar = document.getElementById("btnCriarNovaMeta");
+  const isPro = usuarioEhPro();
+  const atingiuLimiteGratis = !isPro && metas.length >= LIMITE_METAS_GRATIS;
+
   if (txtLimite) {
-    txtLimite.textContent = usuarioEhPro()
+    txtLimite.textContent = isPro
       ? "Plano PRO: Metas Ilimitadas 👑"
-      : `Plano Gratuito: ${metas.length}/${LIMITE_METAS_GRATIS} metas`;
+      : `Modo Grátis: ${metas.length}/${LIMITE_METAS_GRATIS} metas permitidas`;
+  }
+
+  if (btnCriar) {
+    if (atingiuLimiteGratis) {
+      btnCriar.innerHTML = `🔒 Limite Atingido (${metas.length}/${LIMITE_METAS_GRATIS}) • Virar PRO`;
+      btnCriar.className = "btn btn-pro-gold";
+    } else {
+      btnCriar.innerHTML = `<span class="icon">+</span> Criar Nova Meta`;
+      btnCriar.className = "btn btn-primary";
+    }
   }
 
   container.innerHTML = "";
@@ -879,6 +900,20 @@ function renderizarMetas() {
     `;
     container.appendChild(card);
   });
+
+  if (atingiuLimiteGratis) {
+    const lockedCard = document.createElement("div");
+    lockedCard.className = "goal-card goal-card-locked";
+    lockedCard.innerHTML = `
+      <div style="font-size: 2rem; margin-bottom: 8px;">🔒</div>
+      <h3>Limite de ${LIMITE_METAS_GRATIS} Metas do Modo Grátis Atingido</h3>
+      <p>No Modo Grátis você pode criar no máximo ${LIMITE_METAS_GRATIS} metas financeiras. Desbloqueie metas ilimitadas no Modo Pago!</p>
+      <button class="btn btn-pro-gold btn-sm" onclick="abrirModalPagamentoPro()">
+        👑 Liberar Metas Ilimitadas (R$ 9,49 Pix)
+      </button>
+    `;
+    container.appendChild(lockedCard);
+  }
 }
 
 function abrirModalMeta() {
@@ -2330,6 +2365,15 @@ function inicializarModoPago() {
     });
   }
 
+  // Bloqueia atalho Ctrl+P / Cmd+P para salvar PDF no Modo Grátis
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && !usuarioEhPro()) {
+      e.preventDefault();
+      mostrarToast("🚫 No Modo Grátis não é possível salvar em PDF! Assine o PoupaMais PRO.", "warning");
+      abrirModalOfertaSpotify();
+    }
+  });
+
   // Exibe oferta de boas-vindas estilo Spotify (Free vs Pago) se ainda não escolheu nesta sessão
   if (!usuarioEhPro() && !sessionStorage.getItem("poupamais_oferta_vista")) {
     setTimeout(() => {
@@ -2362,6 +2406,7 @@ function inicializarModoPago() {
 
 function atualizarInterfacePro() {
   const isPro = usuarioEhPro();
+  document.body.classList.toggle("modo-pro-ativo", isPro);
 
   const btnModoGratis = document.getElementById("btnModoGratisBadge");
   if (btnModoGratis) {
@@ -2397,10 +2442,32 @@ function atualizarInterfacePro() {
     userAvatar.classList.toggle("pro-avatar", isPro && Boolean(usuarioLogado));
   }
 
-  // Banner promocional estilo Spotify (aparece apenas no Modo Grátis, some no Modo Pago)
-  const bannerOferta = document.getElementById("bannerOfertaDashboard");
-  if (bannerOferta) {
-    bannerOferta.style.display = isPro ? "none" : "flex";
+  // Anúncios visíveis apenas no Modo Grátis (zero anúncios no Modo Pago)
+  ["bannerOfertaDashboard", "bannerAnuncioHistorico", "bannerAnuncioMetas"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = isPro ? "none" : "flex";
+  });
+
+  // Botões de PDF (bloqueados no Modo Grátis, liberados no PRO)
+  const btnPdfHist = document.getElementById("btnPdfHistorico");
+  const btnPdfRel = document.getElementById("btnPdfRelatorios");
+  if (btnPdfHist) {
+    btnPdfHist.innerHTML = isPro
+      ? `🖨️ Salvar PDF <span class="pro-tag-inline">PRO</span>`
+      : `🔒 PDF (Só PRO)`;
+    btnPdfHist.title = isPro ? "Salvar extrato em PDF" : "Não é possível salvar em PDF no Modo Grátis";
+  }
+  if (btnPdfRel) {
+    btnPdfRel.innerHTML = isPro
+      ? `🖨️ Relatório PDF <span class="pro-tag-inline">PRO</span>`
+      : `🔒 PDF (Só PRO)`;
+    btnPdfRel.title = isPro ? "Salvar relatório em PDF" : "Não é possível salvar em PDF no Modo Grátis";
+  }
+
+  // Oculta completamente o Simulador de Riqueza no Modo Grátis
+  const cardSimulador = document.getElementById("cardProjecaoPro");
+  if (cardSimulador) {
+    cardSimulador.style.display = isPro ? "block" : "none";
   }
 
   // Tema Escuro VIP (exclusivo Modo Pago)
@@ -2511,21 +2578,18 @@ function continuarNoModoGratis() {
 }
 
 function renderizarProjecaoPro(receitasMes, despesasMes) {
+  const cardSimulador = document.getElementById("cardProjecaoPro");
   const container = document.getElementById("conteudoProjecaoPro");
   if (!container) return;
 
+  // No Modo Grátis o Simulador de Riqueza não aparece
   if (!usuarioEhPro()) {
-    container.innerHTML = `
-      <div class="pro-locked-box">
-        <h4>🔒 Simulador de Riqueza & Projeção Futura Bloqueado</h4>
-        <p>Descubra quanto dinheiro você terá acumulado em <strong>6 meses, 1 ano, 2 anos e 5 anos</strong> simulando aportes reais a 100% do CDI.</p>
-        <button class="btn btn-pro-gold" onclick="abrirModalPagamentoPro()">
-          👑 Desbloquear com PoupaMais PRO (R$ 9,99/mês • R$ 9,49 Pix)
-        </button>
-      </div>
-    `;
+    if (cardSimulador) cardSimulador.style.display = "none";
+    container.innerHTML = "";
     return;
   }
+
+  if (cardSimulador) cardSimulador.style.display = "block";
 
   const economiaReal = Math.max(receitasMes - despesasMes, 0);
   const aporteInicial = economiaReal > 0 ? economiaReal : 300;
@@ -3064,10 +3128,10 @@ function alternarTemaVip() {
   );
 }
 
-// Relatório PDF / Impressão Limpa (Exclusivo Modo Pago)
+// Relatório PDF / Impressão Limpa (Exclusivo Modo Pago — bloqueado no Modo Grátis)
 function imprimirRelatorioPDF(secao = "historico") {
   if (!usuarioEhPro()) {
-    mostrarToast("🖨️ Impressão e Relatório PDF são exclusivos do Modo Pago (R$ 9,99/mês • R$ 9,49 no Pix)!", "warning");
+    mostrarToast("🚫 Não é possível salvar em PDF no Modo Grátis! Assine o PoupaMais PRO.", "warning");
     abrirModalOfertaSpotify();
     return;
   }
@@ -3076,4 +3140,54 @@ function imprimirRelatorioPDF(secao = "historico") {
   setTimeout(() => {
     window.print();
   }, 250);
+}
+
+// Intervalo de Anúncio do Modo Grátis (Estilo Spotify Free)
+let timerAnuncioGratis = null;
+
+function abrirModalAnuncioGratis() {
+  if (usuarioEhPro()) return;
+  const modal = document.getElementById("modalAnuncioGratis");
+  const btnPular = document.getElementById("btnPularAnuncio");
+  const txtTimer = document.getElementById("adCountdownText");
+  if (!modal || !btnPular || !txtTimer) return;
+
+  if (timerAnuncioGratis) {
+    clearInterval(timerAnuncioGratis);
+    timerAnuncioGratis = null;
+  }
+
+  let segundos = 3;
+  btnPular.disabled = true;
+  btnPular.textContent = `Aguarde ${segundos}s para pular anúncio...`;
+  txtTimer.textContent = `${segundos}s`;
+  modal.classList.add("show");
+
+  timerAnuncioGratis = setInterval(() => {
+    segundos--;
+    if (segundos > 0) {
+      btnPular.textContent = `Aguarde ${segundos}s para pular anúncio...`;
+      txtTimer.textContent = `${segundos}s`;
+    } else {
+      clearInterval(timerAnuncioGratis);
+      timerAnuncioGratis = null;
+      btnPular.disabled = false;
+      btnPular.textContent = "⏭️ Pular Anúncio • Continuar no Grátis";
+      txtTimer.textContent = "Liberado";
+    }
+  }, 1000);
+}
+
+function fecharModalAnuncioGratis() {
+  if (timerAnuncioGratis) {
+    clearInterval(timerAnuncioGratis);
+    timerAnuncioGratis = null;
+  }
+  const modal = document.getElementById("modalAnuncioGratis");
+  if (modal) modal.classList.remove("show");
+}
+
+function fecharAnuncioEAssinar() {
+  fecharModalAnuncioGratis();
+  abrirModalPagamentoPro("pix");
 }
